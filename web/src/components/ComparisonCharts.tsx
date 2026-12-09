@@ -133,7 +133,7 @@ export function ComparisonCharts({
             <span className="font-semibold text-blue-800">Where Native (Tool-OFF) wins: </span>
             {isLive ? (
               <span>
-                Lower payload bytes on simple single-file lookups (<strong className="font-mono">C01</strong> 646 B vs 1,461 B) with zero API latency or token cost.
+                Lower payload bytes on simple single-file lookups (<strong className="font-mono">C01</strong> 646 B vs 1,460 B) with zero API latency or token cost.
               </span>
             ) : (
               <span>

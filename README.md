@@ -79,18 +79,18 @@ All live metrics below come directly from [`examples/live_osp_gen1_report.json`]
 | **Verified citations** | **5/5 (100%)** match source lines | 0 mismatched citations; 1 clean abstention on `case_06_absent_kafka_broker` |
 | **Measured input tokens** | **2,220 tokens** (370.0 / success) | Unmeasured (`null`) on local `native_search_read` baseline |
 | **Measured USD cost** | **$0.000067** (`$0.0000666` total) | Across all 6 live lookup tool calls |
-| **Provider compute vs. E2E latency** | **643.0 ms** provider (`107.2 ms`/call) vs. **7.02 s** E2E (`1,169.2 ms`/call) | Local `native_search_read` baseline: `4.1 ms` total |
-| **Payload size & cap** | **7,173** tool input chars · **8,962 B** returned (max **1,720 B** `<= 2,048 B`) | `native_search_read`: **4,775 B** returned (max **1,250 B**) |
+| **Provider compute vs. E2E latency** | **254.8 ms** provider (`42.5 ms`/call) vs. **5.33 s** E2E (`888.2 ms`/call) | Local `native_search_read` baseline: `4.7 ms` total |
+| **Payload size & cap** | **7,173** tool input chars · **8,960 B** returned (max **1,720 B** `<= 2,048 B`) | `native_search_read`: **4,775 B** returned (max **1,250 B**) |
 
 ### Arm-by-Arm Breakdown (`examples/live_osp_gen1_report.json`)
 
 | Arm | Tool | Score | Recall | Coverage | Wrong Citations | Abstain | Calls | Max Out Bytes | Measured Tokens | Cost (USD) | Provider Latency |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | `native_search_read` | off | **5/6** | 0.80 | 1.00 | 1 (`case_05`) | 1.00 | 14 | 1,250 B | `null` | `null` | `null` |
-| `native_plus_evidence_tool` | on | **6/6** | 1.00 | 1.00 | 0 | 1.00 | 12 | 1,720 B (≤ 2,048 B) | **2,220** | **$0.000067** | **643.0 ms** (7.02 s e2e) |
+| `native_plus_evidence_tool` | on | **6/6** | 1.00 | 1.00 | 0 | 1.00 | 12 | 1,720 B (≤ 2,048 B) | **2,220** | **$0.000067** | **254.8 ms** (5.33 s e2e) |
 
 - **Tool-ON wins accuracy on `case_05_backoff_cap_bounded`** (`60_000 ms` on `scheduler.py:L17`, while `native_search_read` cites the function signature on `L14-L15`), avoids the deprecated v1 decoy on `case_04_retry_override_decoy`, and abstains cleanly on `case_06_absent_kafka_broker`.
-- **Native (Tool-OFF) still wins payload size** on simple direct lookups (`case_01`: 646 B vs 1,461 B) with zero API latency or token spend.
+- **Native (Tool-OFF) still wins payload size** on simple direct lookups (`case_01`: 646 B vs 1,460 B) with zero API latency or token spend.
 - Full archived outputs: [`examples/live_osp_gen1_output.txt`](examples/live_osp_gen1_output.txt) and [`examples/live_osp_gen1_report.json`](examples/live_osp_gen1_report.json).
 
 ## Sample Output (Offline Synthetic Fixture Replay)

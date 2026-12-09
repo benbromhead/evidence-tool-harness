@@ -7,15 +7,15 @@ Arm Summary (bytes/chars are NOT billed tokens; null = unmeasured offline):
 Arm                        Tool  OK    Rec   Cov   WrngV  Abst  Calls  OutBytes  MaxOutB  ToolInCh  MeasTok  CostUSD 
 ---------------------------------------------------------------------------------------------------------------------
 native_search_read         off   5/6   0.80  1.00  1      1.00  14     4775      1250     -         null     null    
-native_plus_evidence_tool  on    6/6   1.00  1.00  0      1.00  12     8962      1720     7173      2220     0.000067
+native_plus_evidence_tool  on    6/6   1.00  1.00  0      1.00  12     8960      1720     7173      2220     0.000067
 
 Per-Case Outcomes (calls / returned_bytes / outcome):
   case_01_direct_symbol:
     native_search_read        : correct_evidence           calls=2 out_bytes=646
-    native_plus_evidence_tool : correct_evidence           calls=2 out_bytes=1461 bounded=True tool_in_chars=676
+    native_plus_evidence_tool : correct_evidence           calls=2 out_bytes=1460 bounded=True tool_in_chars=676
   case_02_lease_timeout_v2:
     native_search_read        : correct_evidence           calls=3 out_bytes=1014
-    native_plus_evidence_tool : correct_evidence           calls=2 out_bytes=1646 bounded=True tool_in_chars=1655
+    native_plus_evidence_tool : correct_evidence           calls=2 out_bytes=1645 bounded=True tool_in_chars=1655
   case_03_unicode_heartbeat_skew:
     native_search_read        : correct_evidence           calls=2 out_bytes=891
     native_plus_evidence_tool : correct_evidence           calls=2 out_bytes=1717 bounded=True tool_in_chars=1529

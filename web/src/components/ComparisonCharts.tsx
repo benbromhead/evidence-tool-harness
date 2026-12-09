@@ -109,7 +109,7 @@ export function ComparisonCharts({
             Tool-OFF vs Tool-ON Harness Comparison
           </h2>
           <p className="text-xs text-slate-500">
-            Native search+read vs native + bounded evidence tool (6 synthetic tasks)
+            Native search + read vs. adding the size-capped <code className="font-mono">osp-gen1</code> lookup tool (6 tasks)
           </p>
         </div>
 
@@ -121,7 +121,7 @@ export function ComparisonCharts({
           </span>
           <span className="inline-flex items-center gap-1.5 text-slate-700">
             <span className="h-2.5 w-2.5 rounded-xs bg-emerald-600" />
-            Tool-ON (+evidence)
+            Tool-ON (+lookup tool)
           </span>
         </div>
       </div>
@@ -150,7 +150,7 @@ export function ComparisonCharts({
               </span>
             ) : (
               <span>
-                <strong className="font-mono">C05</strong> bounded backoff receipt (1,074 B in 2 calls vs native 1,250 B, 3 calls wrong span).
+                <strong className="font-mono">C05</strong> bounded backoff answer (1,074 B in 2 calls vs native 1,250 B, 3 calls wrong lines).
               </span>
             )}
           </div>
@@ -313,7 +313,7 @@ export function ComparisonCharts({
         <div>
           <div className="mb-1.5 flex items-center justify-between text-[11px]">
             <span className="font-semibold text-slate-700">
-              Per-Case Outcome Matrix (click any case to inspect trace &amp; source spans)
+              Per-Case Outcome Matrix (click any case to inspect trace &amp; cited lines)
             </span>
             <span className="inline-flex items-center gap-0.5 text-slate-400">
               Inspector below <ArrowDownRight className="h-3 w-3" />

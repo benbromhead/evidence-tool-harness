@@ -34,7 +34,7 @@ interface QuickScenario {
 const SCENARIOS: QuickScenario[] = [
   {
     id: 'unicode',
-    label: 'C03 Unicode ±250ms',
+    label: 'C03 Clock-Skew ±250ms',
     paths: ['src/queue_core/worker.py', 'docs/v2/runbook.md'],
     question: 'What clock-skew tolerance rule does heartbeat_lease enforce?',
     maxOutputBytes: 2048,
@@ -161,14 +161,16 @@ export function SandboxPlayground({ onInspectFile }: SandboxPlaygroundProps) {
         <div>
           <div className="flex items-center gap-2">
             <h2 className="text-sm font-semibold text-slate-900">
-              Bounded Read-Only Evidence Tool Playground
+              Safe Read-Only Lookup Tool Playground
             </h2>
             <span className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[10px] font-medium text-slate-600">
-              Pure TS · Offline
+              Offline Sandbox
             </span>
           </div>
           <p className="text-xs text-slate-500">
-            Test path containment guardrails &amp; live UTF-8 byte-budget truncation
+            Test path-escape blocking (<code className="font-mono">../</code>,{' '}
+            <code className="font-mono">/etc/passwd</code>) &amp; live{' '}
+            <code className="font-mono">max_output_bytes</code> capping
           </p>
         </div>
 
@@ -382,7 +384,7 @@ export function SandboxPlayground({ onInspectFile }: SandboxPlaygroundProps) {
         <div className="rounded-lg border border-slate-200 bg-slate-50/80 px-3.5 py-2.5">
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
             <div className="flex items-center gap-2">
-              <span className="font-semibold text-slate-800">Live UTF-8 Payload Gauge</span>
+              <span className="font-semibold text-slate-800">Output Size Cap Gauge</span>
               <span className="font-mono text-slate-600">
                 <strong className={overBudget ? 'text-rose-700' : 'text-slate-900'}>
                   {result.outputBytes.toLocaleString()}
@@ -416,7 +418,7 @@ export function SandboxPlayground({ onInspectFile }: SandboxPlaygroundProps) {
                     truncated={String(result.truncated)}
                   </span>
                   <span className="rounded bg-slate-200/80 px-1.5 py-0.5 text-slate-700">
-                    receipts={result.keptReceipts.length}/{result.totalCandidateReceipts}
+                    citations={result.keptReceipts.length}/{result.totalCandidateReceipts}
                   </span>
                   <span className="rounded bg-slate-200/80 px-1.5 py-0.5 text-slate-700">
                     in={result.toolInputChars} ch
@@ -437,7 +439,7 @@ export function SandboxPlayground({ onInspectFile }: SandboxPlaygroundProps) {
             <div className="mt-1.5 flex items-center gap-1.5 text-[11px] font-medium text-amber-800">
               <Scissors className="h-3.5 w-3.5 shrink-0 text-amber-600" />
               <span>
-                Dropped {result.droppedReceiptCount} receipt
+                Dropped {result.droppedReceiptCount} citation
                 {result.droppedReceiptCount === 1 ? '' : 's'} to stay within the{' '}
                 <code className="font-mono">{maxOutputBytes} B</code> cap
                 {result.bounded
@@ -462,7 +464,7 @@ export function SandboxPlayground({ onInspectFile }: SandboxPlaygroundProps) {
                 }`}
               >
                 <FileText className="h-3 w-3" />
-                Verified Receipts ({result.keptReceipts.length})
+                Cited Lines ({result.keptReceipts.length})
               </button>
               <button
                 type="button"
@@ -474,7 +476,7 @@ export function SandboxPlayground({ onInspectFile }: SandboxPlaygroundProps) {
                 }`}
               >
                 <Code2 className="h-3 w-3" />
-                Bounded JSON ({result.outputBytes} B)
+                Size-Capped JSON ({result.outputBytes} B)
               </button>
             </div>
             <span className="font-mono text-[10px] text-slate-500">
@@ -510,13 +512,13 @@ export function SandboxPlayground({ onInspectFile }: SandboxPlaygroundProps) {
                   <AlertCircle className="h-4 w-4 text-amber-600" />
                   <span>
                     {result.truncated
-                      ? 'All candidate receipts were truncated to respect max_output_bytes'
-                      : 'Abstained — no supporting evidence span matched in declared paths'}
+                      ? 'All candidate citations were trimmed to stay under max_output_bytes'
+                      : 'Abstained — no supporting lines matched in declared paths'}
                   </span>
                 </div>
                 <p className="mt-1 text-[11px] text-slate-500">
                   {result.truncated
-                    ? `Increase max_output_bytes above ${result.outputBytes} B to include verified span receipts.`
+                    ? `Increase max_output_bytes above ${result.outputBytes} B to include cited lines.`
                     : 'Status="abstained" is kept strictly separate from status="error".'}
                 </p>
               </div>
@@ -540,12 +542,9 @@ export function SandboxPlayground({ onInspectFile }: SandboxPlaygroundProps) {
                         <span className="rounded bg-emerald-100 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-emerald-800">
                           L{rec.start_line}–L{rec.end_line}
                         </span>
-                        <span className="rounded bg-slate-200/80 px-1.5 py-0.5 font-mono text-[10px] text-slate-700">
-                          cp [{rec.start}, {rec.end})
-                        </span>
                       </div>
                       <span className="font-mono text-[10px] text-slate-500">
-                        sha256:{rec.submitted_text_sha256.slice(0, 12)}… · valid_span=true
+                        sha256:{rec.submitted_text_sha256.slice(0, 12)}… · verified
                       </span>
                     </div>
                     <pre className="mt-1.5 overflow-x-auto rounded border border-slate-200/80 bg-white px-2.5 py-1.5 font-mono text-[11px] leading-snug text-slate-800">

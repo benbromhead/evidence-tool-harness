@@ -37,7 +37,7 @@ export function Header({
               </span>
             </div>
             <p className="text-xs text-slate-500">
-              Bounded Read-Only Evidence Sandbox &amp; Tool-OFF vs Tool-ON Harness
+              Safe Read-Only, Size-Capped Codebase Lookup Tool · Tool-ON vs. Native Search
             </p>
           </div>
         </div>

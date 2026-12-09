@@ -98,7 +98,7 @@ function OutcomeBadge({ row }: { row: BenchmarkRow }) {
     return (
       <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-semibold text-emerald-800">
         <CheckCircle2 className="h-3.5 w-3.5" />
-        correct_evidence
+        Correct Answer
       </span>
     );
   }
@@ -106,14 +106,14 @@ function OutcomeBadge({ row }: { row: BenchmarkRow }) {
     return (
       <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-semibold text-amber-900">
         <MinusCircle className="h-3.5 w-3.5" />
-        correct_abstention
+        Clean Abstention
       </span>
     );
   }
   return (
     <span className="inline-flex items-center gap-1 rounded-full bg-rose-100 px-2 py-0.5 text-[11px] font-semibold text-rose-800">
       <XCircle className="h-3.5 w-3.5" />
-      {row.outcome}
+      {row.outcome === 'wrong_evidence_valid_span' ? 'Wrong Lines Cited' : row.outcome}
     </span>
   );
 }
@@ -147,15 +147,12 @@ function ReceiptDetail({
           <span className="rounded bg-white px-1.5 py-0.5 text-slate-700 ring-1 ring-slate-200">
             L{receipt.start_line}–L{receipt.end_line}
           </span>
-          <span className="rounded bg-white px-1.5 py-0.5 text-slate-700 ring-1 ring-slate-200">
-            cp [{receipt.start}, {receipt.end})
-          </span>
           <span
             className={`rounded px-1.5 py-0.5 font-semibold ${
               receipt.valid_span ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'
             }`}
           >
-            valid_span={String(receipt.valid_span)}
+            {receipt.valid_span ? 'verified quote' : 'unverified'}
           </span>
         </div>
       </div>
@@ -165,7 +162,7 @@ function ReceiptDetail({
       {!isRight && receipt.valid_span && (
         <p className="mt-1.5 flex items-center gap-1 text-[11px] font-medium text-rose-800">
           <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
-          Valid verbatim slice, but fails <code className="font-mono">right_evidence</code> against ground truth.
+          Real quote from the file, but not the lines that answer the question.
         </p>
       )}
     </div>
@@ -256,10 +253,10 @@ export function CaseInspector({
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-5 py-3.5">
         <div>
           <h2 className="text-sm font-semibold text-slate-900">
-            Per-Case Trace &amp; Verified Code-Point Span Inspector
+            Per-Case Trace &amp; Cited Source Lines Inspector
           </h2>
           <p className="text-xs text-slate-500">
-            Compare Tool-OFF vs Tool-ON traces side-by-side and inspect exact half-open Unicode code-point slices in source files
+            Compare Tool-OFF vs. Tool-ON traces side by side and inspect the exact lines each arm cited in the source files
           </p>
         </div>
 
@@ -341,14 +338,14 @@ export function CaseInspector({
               </div>
               <div>
                 <dt className="font-sans text-[10px] text-slate-500">Tokens</dt>
-                <dd className={onRow.selector_tokens !== null ? 'font-bold text-emerald-700' : 'text-slate-400'}>
-                  {onRow.selector_tokens !== null ? onRow.selector_tokens : 'null'}
+                <dd className="text-slate-400">
+                  {offRow.selector_tokens !== null ? offRow.selector_tokens : 'null'}
                 </dd>
               </div>
               <div>
                 <dt className="font-sans text-[10px] text-slate-500">Cost USD</dt>
-                <dd className={onRow.measured_cost !== null ? 'font-semibold text-emerald-700' : 'text-slate-400'}>
-                  {onRow.measured_cost !== null ? `$${onRow.measured_cost.toFixed(6)}` : 'null'}
+                <dd className="text-slate-400">
+                  {offRow.measured_cost !== null ? `$${offRow.measured_cost.toFixed(6)}` : 'null'}
                 </dd>
               </div>
             </dl>
@@ -369,7 +366,7 @@ export function CaseInspector({
 
             {offRow.receipts.length === 0 ? (
               <p className="mt-3 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-600">
-                Abstained with 0 receipts (<code className="font-mono">abstained=true</code>).
+                Abstained with 0 citations (<code className="font-mono">abstained=true</code>).
               </p>
             ) : (
               offRow.receipts.map((rec, i) => (
@@ -410,14 +407,14 @@ export function CaseInspector({
               </div>
               <div>
                 <dt className="font-sans text-[10px] text-slate-500">Tokens</dt>
-                <dd className={onRow.selector_tokens !== null ? 'font-bold text-emerald-700' : 'text-slate-400'}>
-                  {onRow.selector_tokens !== null ? onRow.selector_tokens : 'null'}
+                <dd className="text-slate-400">
+                  {offRow.selector_tokens !== null ? offRow.selector_tokens : 'null'}
                 </dd>
               </div>
               <div>
                 <dt className="font-sans text-[10px] text-slate-500">Cost USD</dt>
-                <dd className={onRow.measured_cost !== null ? 'font-semibold text-emerald-700' : 'text-slate-400'}>
-                  {onRow.measured_cost !== null ? `$${onRow.measured_cost.toFixed(6)}` : 'null'}
+                <dd className="text-slate-400">
+                  {offRow.measured_cost !== null ? `$${offRow.measured_cost.toFixed(6)}` : 'null'}
                 </dd>
               </div>
             </dl>
@@ -438,7 +435,7 @@ export function CaseInspector({
 
             {onRow.receipts.length === 0 ? (
               <p className="mt-3 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-600">
-                Abstained with 0 receipts (<code className="font-mono">abstained=true</code>).
+                Abstained with 0 citations (<code className="font-mono">abstained=true</code>).
               </p>
             ) : (
               onRow.receipts.map((rec, i) => (
@@ -483,12 +480,7 @@ export function CaseInspector({
 
               <div className="flex flex-wrap items-center gap-2 font-mono text-[10px] text-slate-600">
                 <span>
-                  {activeSource.codePoints} code points · {activeSource.utf8Bytes} UTF-8 B
-                  {activeSource.utf8Bytes !== activeSource.codePoints && (
-                    <strong className="ml-1 text-indigo-700">
-                      (+{activeSource.utf8Bytes - activeSource.codePoints}B multi-byte Unicode)
-                    </strong>
-                  )}
+                  {activeSource.lines} lines · {activeSource.utf8Bytes.toLocaleString()} B
                 </span>
                 <span className="text-slate-300">|</span>
                 <span>sha256:{activeSource.sha256.slice(0, 14)}…</span>
@@ -503,11 +495,11 @@ export function CaseInspector({
               <div className="flex flex-wrap items-center gap-3">
                 <span className="inline-flex items-center gap-1">
                   <span className="h-2.5 w-2.5 rounded-xs bg-blue-200 ring-1 ring-blue-300" />
-                  Tool-OFF span
+                  Tool-OFF cited
                 </span>
                 <span className="inline-flex items-center gap-1">
                   <span className="h-2.5 w-2.5 rounded-xs bg-emerald-200 ring-1 ring-emerald-300" />
-                  Tool-ON span
+                  Tool-ON cited
                 </span>
                 <span className="inline-flex items-center gap-1">
                   <span className="h-2.5 w-2.5 rounded-xs bg-teal-200 ring-1 ring-teal-400" />
@@ -515,7 +507,7 @@ export function CaseInspector({
                 </span>
                 <span className="inline-flex items-center gap-1">
                   <span className="h-2.5 w-2.5 rounded-xs bg-rose-200 ring-1 ring-rose-300" />
-                  Wrong / decoy span
+                  Wrong / decoy lines
                 </span>
               </div>
             </div>

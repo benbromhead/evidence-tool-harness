@@ -38,7 +38,7 @@ export function OspExplainerCard({ liveReport }: OspExplainerCardProps) {
             How <code className="rounded bg-emerald-50 px-1.5 py-0.5 font-mono text-emerald-800">osp-gen1</code> is used
           </h2>
           <p className="mt-0.5 text-xs text-slate-600">
-            Plain-English flow for the bounded read-only evidence tool (<code className="font-mono text-slate-800">Tool-ON</code>), paired with real measured metrics from{' '}
+            Give a coding agent one safe, read-only, size-capped (<code className="font-mono text-slate-800">≤ 2,048 B</code>) codebase lookup tool (<code className="font-mono text-slate-800">Tool-ON</code>) and compare against native search/read using{' '}
             <code className="font-mono text-slate-800">examples/live_osp_gen1_report.json</code>.
           </p>
         </div>
@@ -62,7 +62,7 @@ export function OspExplainerCard({ liveReport }: OspExplainerCardProps) {
             <ArrowRight className="hidden h-4 w-4 text-slate-400 md:block" />
           </div>
           <p className="mt-1.5 text-xs leading-relaxed text-slate-600">
-            The read-only sandbox verifies paths stay inside <code className="font-mono text-slate-800">--root</code>, then sends the shortlisted files and question to <code className="font-mono text-slate-800">POST /v1/extract</code>.
+            The read-only sandbox blocks path escapes (<code className="font-mono text-slate-800">../</code>, <code className="font-mono text-slate-800">/etc/passwd</code>, escaping symlinks) inside <code className="font-mono text-slate-800">--root</code>, then sends shortlisted files with the question to <code className="font-mono text-slate-800">POST /v1/extract</code>.
           </p>
         </div>
 
@@ -78,7 +78,7 @@ export function OspExplainerCard({ liveReport }: OspExplainerCardProps) {
             <ArrowRight className="hidden h-4 w-4 text-indigo-400 md:block" />
           </div>
           <p className="mt-1.5 text-xs leading-relaxed text-slate-700">
-            With <code className="font-mono text-indigo-900">return_evidence=true</code>, <code className="font-mono text-indigo-900">osp-gen1</code> returns exact Unicode offsets (<code className="font-mono text-indigo-900">[start, end)</code>) and supporting quotes — or abstains when the answer is absent.
+            With <code className="font-mono text-indigo-900">return_evidence=true</code>, <code className="font-mono text-indigo-900">osp-gen1</code> pulls out the relevant lines answering the question — or abstains when the codebase has no answer.
           </p>
         </div>
 
@@ -91,7 +91,7 @@ export function OspExplainerCard({ liveReport }: OspExplainerCardProps) {
             Verified Result
           </div>
           <p className="mt-1.5 text-xs leading-relaxed text-slate-700">
-            Each span is verified locally, mapped to stable 1-based lines, and capped at <code className="font-mono text-emerald-900">≤ {capBytes.toLocaleString()} B</code> JSON — then compared honestly against native search + read.
+            Every cited excerpt is checked against the source file, tagged with line numbers, and capped at <code className="font-mono text-emerald-900">≤ {capBytes.toLocaleString()} B</code> JSON — then benchmarked against native search + read.
           </p>
         </div>
       </div>
@@ -126,12 +126,12 @@ export function OspExplainerCard({ liveReport }: OspExplainerCardProps) {
           </div>
 
           <div className="rounded-lg border border-slate-200 bg-white px-3 py-2">
-            <div className="text-[11px] font-medium text-slate-500">Valid Spans</div>
+            <div className="text-[11px] font-medium text-slate-500">Verified Citations</div>
             <div className="mt-0.5 font-mono text-sm font-bold text-emerald-700">
               {validSpans}/{emittedSpans} ({validSpanPct}%)
             </div>
             <div className="text-[10px] text-slate-500">
-              {on.invalid_span_count} invalid · {on.correct_abstention_count} clean abstain
+              {on.invalid_span_count} mismatched · {on.correct_abstention_count} clean abstain
             </div>
           </div>
 

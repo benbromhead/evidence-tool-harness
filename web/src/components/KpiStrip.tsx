@@ -46,7 +46,7 @@ export function KpiStrip({ report, reportMode }: KpiStripProps) {
         </div>
         <p className="mt-1 text-[11px] text-slate-500">
           ON: Recall {on.evidence_recall.toFixed(2)} · Cov {on.coverage.toFixed(2)} · Abstain{' '}
-          {on.abstention_accuracy.toFixed(2)} · WrongV {on.wrong_evidence_valid_span_count}
+          {on.abstention_accuracy.toFixed(2)} · Wrong {on.wrong_evidence_valid_span_count}
         </p>
       </div>
 

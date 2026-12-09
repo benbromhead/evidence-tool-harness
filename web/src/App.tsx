@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Header } from './components/Header';
+import { OspExplainerCard } from './components/OspExplainerCard';
 import { KpiStrip } from './components/KpiStrip';
 import { SandboxPlayground } from './components/SandboxPlayground';
 import { ComparisonCharts } from './components/ComparisonCharts';
@@ -65,6 +66,8 @@ export function App() {
       />
 
       <main className="mx-auto max-w-[1440px] space-y-4 px-5 py-4">
+        <OspExplainerCard liveReport={LIVE_BENCHMARK_REPORT} />
+
         <KpiStrip report={activeReport} reportMode={reportMode} />
 
         {/* Above-the-fold Two-Column Interactive Workbench */}

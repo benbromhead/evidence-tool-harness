@@ -134,10 +134,10 @@ export const HOSTILE_PROBE_PRESETS: HostileProbePreset[] = [
 ];
 
 export const CASE_SHORT_LABELS: Record<string, string> = {
-  case_01_direct_symbol: 'C01 Direct Symbol',
-  case_02_lease_timeout_v2: 'C02 Lease Timeout',
-  case_03_unicode_heartbeat_skew: 'C03 Clock Skew',
-  case_04_retry_override_decoy: 'C04 Retry Decoy',
-  case_05_backoff_cap_bounded: 'C05 Backoff Cap',
-  case_06_absent_kafka_broker: 'C06 Kafka Abstain',
+  case_01_direct_symbol: 'Q1 Direct Symbol',
+  case_02_lease_timeout_v2: 'Q2 Lease Timeout',
+  case_03_unicode_heartbeat_skew: 'Q3 Clock Skew',
+  case_04_retry_override_decoy: 'Q4 Retry Override',
+  case_05_backoff_cap_bounded: 'Q5 Backoff Cap',
+  case_06_absent_kafka_broker: 'Q6 Missing Kafka',
 };

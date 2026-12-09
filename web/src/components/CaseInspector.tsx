@@ -104,16 +104,24 @@ function OutcomeBadge({ row }: { row: BenchmarkRow }) {
   }
   if (row.outcome === 'correct_abstention') {
     return (
+      <span className="inline-flex items-center gap-1 rounded-full bg-sky-100 px-2 py-0.5 text-[11px] font-semibold text-sky-900">
+        <MinusCircle className="h-3.5 w-3.5" />
+        Correct &apos;Not found&apos;
+      </span>
+    );
+  }
+  if (row.outcome === 'false_abstention') {
+    return (
       <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-semibold text-amber-900">
         <MinusCircle className="h-3.5 w-3.5" />
-        Clean Abstention
+        Missed (said &apos;Not found&apos;)
       </span>
     );
   }
   return (
     <span className="inline-flex items-center gap-1 rounded-full bg-rose-100 px-2 py-0.5 text-[11px] font-semibold text-rose-800">
       <XCircle className="h-3.5 w-3.5" />
-      {row.outcome === 'wrong_evidence_valid_span' ? 'Wrong Lines Cited' : row.outcome}
+      {row.outcome === 'wrong_evidence_valid_span' ? 'Real quote, wrong file/line' : row.outcome}
     </span>
   );
 }
@@ -152,7 +160,7 @@ function ReceiptDetail({
               receipt.valid_span ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'
             }`}
           >
-            {receipt.valid_span ? 'verified quote' : 'unverified'}
+            {receipt.valid_span ? 'exact quote' : 'mismatch'}
           </span>
         </div>
       </div>
@@ -252,11 +260,13 @@ export function CaseInspector({
       {/* Header + 6-case selector */}
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-5 py-3.5">
         <div>
-          <h2 className="text-sm font-semibold text-slate-900">
-            Per-Case Trace &amp; Cited Source Lines Inspector
+          <h2 className="text-base font-bold text-slate-900">
+            Task-by-Task Answer &amp; Source Inspector
           </h2>
-          <p className="text-xs text-slate-500">
-            Compare Tool-OFF vs. Tool-ON traces side by side and inspect the exact lines each arm cited in the source files
+          <p className="text-xs text-slate-600">
+            Compare <strong>Native search &amp; file reads</strong> vs.{' '}
+            <strong>Native search + bounded osp-gen1 tool</strong> side by side and inspect the
+            exact lines each setup quoted.
           </p>
         </div>
 
@@ -286,9 +296,11 @@ export function CaseInspector({
         <div className="flex flex-wrap items-start justify-between gap-4 rounded-lg border border-slate-200 bg-slate-50 px-4 py-3">
           <div className="space-y-1">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="font-mono text-xs font-bold text-slate-900">{activeTask.case_id}</span>
-              <span className="rounded bg-slate-200/80 px-1.5 py-0.5 font-mono text-[10px] text-slate-700">
-                {activeTask.category}
+              <span className="text-xs font-bold text-slate-900">
+                {CASE_SHORT_LABELS[activeTask.case_id] ?? activeTask.case_id}
+              </span>
+              <span className="rounded bg-slate-200/80 px-1.5 py-0.5 text-[10px] font-medium text-slate-700">
+                {activeTask.category.replace(/_/g, ' ')}
               </span>
             </div>
             <p className="text-sm font-medium text-slate-900">{activeTask.question}</p>
@@ -297,16 +309,16 @@ export function CaseInspector({
             <div className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs">
               <div className="flex items-center gap-1.5 font-semibold text-slate-700">
                 <Sparkles className="h-3.5 w-3.5 text-amber-500" />
-                <span>Ground Truth (fixtures/gold_labels.json)</span>
+                <span>Reference Answer</span>
               </div>
               <p className="mt-0.5 text-slate-800">
                 {gold.expected_status === 'abstain'
-                  ? 'Expected: abstain cleanly (no supporting evidence in repo)'
+                  ? "Should say 'Not found' (this feature does not exist in the codebase)"
                   : gold.expected_answer}
               </p>
               {gold.decoy_paths.length > 0 && (
                 <p className="mt-0.5 font-mono text-[10px] text-rose-700">
-                  Decoy paths: {gold.decoy_paths.join(', ')}
+                  Trap files: {gold.decoy_paths.join(', ')}
                 </p>
               )}
             </div>
@@ -315,43 +327,41 @@ export function CaseInspector({
 
         {/* Side-by-side Arm Trace Cards */}
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-          {/* Tool-OFF */}
+          {/* Native search & file reads */}
           <div className="rounded-xl border border-blue-200/80 bg-blue-50/20 p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <span className="h-2.5 w-2.5 rounded-full bg-blue-600" />
-                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-800">
-                  Tool-OFF · native_search_read
-                </h3>
+                <h3 className="text-sm font-bold text-slate-900">Native search &amp; file reads</h3>
               </div>
               <OutcomeBadge row={offRow} />
             </div>
 
             <dl className="mt-3 grid grid-cols-4 gap-2 rounded-lg border border-slate-200/80 bg-white p-2.5 text-center font-mono text-[11px]">
               <div>
-                <dt className="font-sans text-[10px] text-slate-500">Calls</dt>
+                <dt className="font-sans text-[10px] text-slate-500">Tool calls</dt>
                 <dd className="font-bold text-slate-900">{offRow.tool_calls}</dd>
               </div>
               <div>
-                <dt className="font-sans text-[10px] text-slate-500">Out Bytes</dt>
+                <dt className="font-sans text-[10px] text-slate-500">Passed to LLM</dt>
                 <dd className="font-bold text-slate-900">{offRow.returned_output_bytes} B</dd>
               </div>
               <div>
                 <dt className="font-sans text-[10px] text-slate-500">Tokens</dt>
                 <dd className="text-slate-400">
-                  {offRow.selector_tokens !== null ? offRow.selector_tokens : 'null'}
+                  {offRow.selector_tokens !== null ? offRow.selector_tokens : '—'}
                 </dd>
               </div>
               <div>
                 <dt className="font-sans text-[10px] text-slate-500">Cost USD</dt>
                 <dd className="text-slate-400">
-                  {offRow.measured_cost !== null ? `$${offRow.measured_cost.toFixed(6)}` : 'null'}
+                  {offRow.measured_cost !== null ? `$${offRow.measured_cost.toFixed(6)}` : '—'}
                 </dd>
               </div>
             </dl>
 
             <div className="mt-2.5 flex flex-wrap items-center gap-1.5 text-[11px]">
-              <span className="font-medium text-slate-500">Files read:</span>
+              <span className="font-medium text-slate-500">Files opened:</span>
               {offRow.files_read.map((f) => (
                 <button
                   key={f}
@@ -366,7 +376,7 @@ export function CaseInspector({
 
             {offRow.receipts.length === 0 ? (
               <p className="mt-3 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-600">
-                Abstained with 0 citations (<code className="font-mono">abstained=true</code>).
+                Said &apos;Not found&apos; with 0 quotes returned.
               </p>
             ) : (
               offRow.receipts.map((rec, i) => (
@@ -380,13 +390,13 @@ export function CaseInspector({
             )}
           </div>
 
-          {/* Tool-ON */}
+          {/* Native search + bounded osp-gen1 tool */}
           <div className="rounded-xl border border-emerald-200/80 bg-emerald-50/20 p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <span className="h-2.5 w-2.5 rounded-full bg-emerald-600" />
-                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-800">
-                  Tool-ON · native_plus_evidence_tool
+                <h3 className="text-sm font-bold text-slate-900">
+                  Native search + bounded <code className="font-mono text-emerald-700">osp-gen1</code> tool
                 </h3>
               </div>
               <OutcomeBadge row={onRow} />
@@ -394,33 +404,35 @@ export function CaseInspector({
 
             <dl className="mt-3 grid grid-cols-5 gap-2 rounded-lg border border-slate-200/80 bg-white p-2.5 text-center font-mono text-[11px]">
               <div>
-                <dt className="font-sans text-[10px] text-slate-500">Calls</dt>
+                <dt className="font-sans text-[10px] text-slate-500">Tool calls</dt>
                 <dd className="font-bold text-slate-900">{onRow.tool_calls}</dd>
               </div>
               <div>
-                <dt className="font-sans text-[10px] text-slate-500">Out Bytes</dt>
+                <dt className="font-sans text-[10px] text-slate-500">Passed to LLM</dt>
                 <dd className="font-bold text-slate-900">{onRow.returned_output_bytes} B</dd>
               </div>
               <div>
-                <dt className="font-sans text-[10px] text-slate-500">In Chars</dt>
-                <dd className="font-semibold text-slate-700">{onRow.tool_input_chars ?? '—'}</dd>
+                <dt className="font-sans text-[10px] text-slate-500">Sent to osp-gen1</dt>
+                <dd className="font-semibold text-amber-800">
+                  {onRow.tool_input_chars !== null ? `${onRow.tool_input_chars} ch` : '—'}
+                </dd>
               </div>
               <div>
                 <dt className="font-sans text-[10px] text-slate-500">Tokens</dt>
-                <dd className="text-slate-400">
-                  {offRow.selector_tokens !== null ? offRow.selector_tokens : 'null'}
+                <dd className={onRow.selector_tokens !== null ? 'font-semibold text-emerald-700' : 'text-slate-400'}>
+                  {onRow.selector_tokens !== null ? onRow.selector_tokens : '—'}
                 </dd>
               </div>
               <div>
                 <dt className="font-sans text-[10px] text-slate-500">Cost USD</dt>
-                <dd className="text-slate-400">
-                  {offRow.measured_cost !== null ? `$${offRow.measured_cost.toFixed(6)}` : 'null'}
+                <dd className={onRow.measured_cost !== null ? 'font-semibold text-emerald-700' : 'text-slate-400'}>
+                  {onRow.measured_cost !== null ? `$${onRow.measured_cost.toFixed(6)}` : '—'}
                 </dd>
               </div>
             </dl>
 
             <div className="mt-2.5 flex flex-wrap items-center gap-1.5 text-[11px]">
-              <span className="font-medium text-slate-500">Declared paths:</span>
+              <span className="font-medium text-slate-500">Files inspected:</span>
               {onRow.files_read.map((f) => (
                 <button
                   key={f}
@@ -435,7 +447,7 @@ export function CaseInspector({
 
             {onRow.receipts.length === 0 ? (
               <p className="mt-3 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-600">
-                Abstained with 0 citations (<code className="font-mono">abstained=true</code>).
+                Said &apos;Not found&apos; with 0 quotes returned.
               </p>
             ) : (
               onRow.receipts.map((rec, i) => (
@@ -495,19 +507,19 @@ export function CaseInspector({
               <div className="flex flex-wrap items-center gap-3">
                 <span className="inline-flex items-center gap-1">
                   <span className="h-2.5 w-2.5 rounded-xs bg-blue-200 ring-1 ring-blue-300" />
-                  Tool-OFF cited
+                  Native search quoted
                 </span>
                 <span className="inline-flex items-center gap-1">
                   <span className="h-2.5 w-2.5 rounded-xs bg-emerald-200 ring-1 ring-emerald-300" />
-                  Tool-ON cited
+                  Bounded osp-gen1 quoted
                 </span>
                 <span className="inline-flex items-center gap-1">
                   <span className="h-2.5 w-2.5 rounded-xs bg-teal-200 ring-1 ring-teal-400" />
-                  Both arms
+                  Both setups
                 </span>
                 <span className="inline-flex items-center gap-1">
                   <span className="h-2.5 w-2.5 rounded-xs bg-rose-200 ring-1 ring-rose-300" />
-                  Wrong / decoy lines
+                  Wrong file/line
                 </span>
               </div>
             </div>

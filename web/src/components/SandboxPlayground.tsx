@@ -34,7 +34,7 @@ interface QuickScenario {
 const SCENARIOS: QuickScenario[] = [
   {
     id: 'unicode',
-    label: 'C03 Clock-Skew ±250ms',
+    label: 'Q3 Clock-Skew ±250ms',
     paths: ['src/queue_core/worker.py', 'docs/v2/runbook.md'],
     question: 'What clock-skew tolerance rule does heartbeat_lease enforce?',
     maxOutputBytes: 2048,
@@ -43,7 +43,7 @@ const SCENARIOS: QuickScenario[] = [
   },
   {
     id: 'backoff',
-    label: 'C05 Backoff Cap',
+    label: 'Q5 Backoff Cap',
     paths: ['src/queue_core/scheduler.py', 'docs/v2/runbook.md'],
     question: 'What maximum exponential backoff in milliseconds does compute_backoff_ms enforce?',
     maxOutputBytes: 1536,
@@ -52,7 +52,7 @@ const SCENARIOS: QuickScenario[] = [
   },
   {
     id: 'v2-lease',
-    label: 'C02 Multi-File v2',
+    label: 'Q2 Multi-File v2',
     paths: ['docs/v1/runbook.md', 'docs/v2/runbook.md', 'src/queue_core/config.py'],
     question: 'Under the active v2 queue policy, what lease timeout in seconds applies before a stalled job is reclaimed?',
     maxOutputBytes: 2048,
@@ -61,7 +61,7 @@ const SCENARIOS: QuickScenario[] = [
   },
   {
     id: 'abstain',
-    label: 'C06 Kafka Abstain',
+    label: 'Q6 Missing Kafka',
     paths: ['docs/architecture.md', 'src/queue_core/config.py'],
     question: 'What Kafka consumer group rebalance timeout is configured in acme-worker-queue?',
     maxOutputBytes: 2048,
@@ -155,33 +155,37 @@ export function SandboxPlayground({ onInspectFile }: SandboxPlaygroundProps) {
     'exit_code' in env;
 
   return (
-    <div className="flex h-full flex-col rounded-xl border border-slate-200 bg-white shadow-2xs">
-      {/* Panel Header */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-4 py-3">
+    <section
+      id="sandbox-playground"
+      aria-label="Try It Yourself: Test Sandbox and 2 KB Size Cap"
+      className="space-y-3 rounded-2xl border border-indigo-200/80 bg-indigo-50/30 p-5"
+    >
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <div className="flex items-center gap-2">
-            <h2 className="text-sm font-semibold text-slate-900">
-              Safe Read-Only Lookup Tool Playground
-            </h2>
-            <span className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[10px] font-medium text-slate-600">
-              Offline Sandbox
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="inline-flex items-center rounded-full border border-indigo-200 bg-indigo-100/80 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-indigo-800">
+              Interactive Sandbox
             </span>
+            <h2 className="text-base font-bold tracking-tight text-slate-900">
+              Try It Yourself: Test Sandbox &amp; 2 KB Size Cap
+            </h2>
           </div>
-          <p className="text-xs text-slate-500">
-            Test path-escape blocking (<code className="font-mono">../</code>,{' '}
-            <code className="font-mono">/etc/passwd</code>) &amp; live{' '}
-            <code className="font-mono">max_output_bytes</code> capping
+          <p className="mt-1 text-xs text-slate-600">
+            Runs locally in your browser (no API calls). Try hostile paths like{' '}
+            <code className="font-mono text-slate-800">../tasks.json</code> or{' '}
+            <code className="font-mono text-slate-800">/etc/passwd</code> and drag the byte-cap
+            slider to watch the tool trim quotes safely under the limit.
           </p>
         </div>
 
         {/* Scenario presets */}
-        <div className="flex flex-wrap items-center gap-1">
+        <div className="flex flex-wrap items-center gap-1.5">
           {SCENARIOS.map((sc) => (
             <button
               key={sc.id}
               type="button"
               onClick={() => applyScenario(sc)}
-              className="rounded-md border border-slate-200 bg-slate-50 px-2 py-1 text-[11px] font-medium text-slate-700 transition hover:border-slate-300 hover:bg-slate-100"
+              className="rounded-md border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-medium text-slate-700 transition hover:border-slate-300 hover:bg-slate-50"
             >
               {sc.label}
             </button>
@@ -189,7 +193,8 @@ export function SandboxPlayground({ onInspectFile }: SandboxPlaygroundProps) {
         </div>
       </div>
 
-      <div className="flex flex-1 flex-col gap-3.5 p-4">
+      <div className="flex flex-col rounded-xl border border-slate-200 bg-white shadow-sm">
+        <div className="flex flex-1 flex-col gap-3.5 p-4">
         {/* Sandbox File Selector + Hostile Path Tester */}
         <div className="space-y-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -512,14 +517,14 @@ export function SandboxPlayground({ onInspectFile }: SandboxPlaygroundProps) {
                   <AlertCircle className="h-4 w-4 text-amber-600" />
                   <span>
                     {result.truncated
-                      ? 'All candidate citations were trimmed to stay under max_output_bytes'
-                      : 'Abstained — no supporting lines matched in declared paths'}
+                      ? 'All quotes were trimmed to stay under the byte cap'
+                      : "Said 'Not found' — no matching lines in the selected files"}
                   </span>
                 </div>
                 <p className="mt-1 text-[11px] text-slate-500">
                   {result.truncated
-                    ? `Increase max_output_bytes above ${result.outputBytes} B to include cited lines.`
-                    : 'Status="abstained" is kept strictly separate from status="error".'}
+                    ? `Increase the size cap above ${result.outputBytes} B to include exact quotes.`
+                    : "A clean 'Not found' reply is kept strictly separate from a sandbox or tool error."}
                 </p>
               </div>
             ) : (
@@ -557,6 +562,7 @@ export function SandboxPlayground({ onInspectFile }: SandboxPlaygroundProps) {
           </div>
         </div>
       </div>
-    </div>
+      </div>
+    </section>
   );
 }

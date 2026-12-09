@@ -13,8 +13,8 @@ export function App() {
   const [reportMode, setReportMode] = useState<ReportMode>('live');
   const [selectedCaseId, setSelectedCaseId] = useState<string>('case_05_backoff_cap_bounded');
   const [selectedFilePath, setSelectedFilePath] = useState<string>('src/queue_core/scheduler.py');
-  const [activeSection, setActiveSection] = useState<'workbench' | 'inspector' | 'recipe'>(
-    'workbench',
+  const [activeSection, setActiveSection] = useState<'results' | 'inspector' | 'sandbox' | 'recipe'>(
+    'results',
   );
 
   const activeReport =
@@ -42,12 +42,14 @@ export function App() {
     document.getElementById('case-inspector')?.scrollIntoView({ behavior: 'smooth' });
   };
 
-  const handleJump = (section: 'workbench' | 'inspector' | 'recipe') => {
+  const handleJump = (section: 'results' | 'inspector' | 'sandbox' | 'recipe') => {
     setActiveSection(section);
-    if (section === 'workbench') {
+    if (section === 'results') {
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } else if (section === 'inspector') {
       document.getElementById('case-inspector')?.scrollIntoView({ behavior: 'smooth' });
+    } else if (section === 'sandbox') {
+      document.getElementById('sandbox-playground')?.scrollIntoView({ behavior: 'smooth' });
     } else {
       document.getElementById('cli-recipe')?.scrollIntoView({ behavior: 'smooth' });
     }
@@ -65,30 +67,18 @@ export function App() {
         onChangeReportMode={setReportMode}
       />
 
-      <main className="mx-auto max-w-[1440px] space-y-4 px-5 py-4">
-        <OspExplainerCard liveReport={LIVE_BENCHMARK_REPORT} />
-
+      <main className="mx-auto max-w-[1400px] space-y-6 px-4 py-5 sm:px-6 lg:px-8">
         <KpiStrip report={activeReport} reportMode={reportMode} />
 
-        {/* Above-the-fold Two-Column Interactive Workbench */}
-        <section
-          aria-label="Interactive sandbox playground and benchmark comparison"
-          className="grid grid-cols-1 gap-4 xl:grid-cols-12"
-        >
-          <div className="xl:col-span-6">
-            <SandboxPlayground onInspectFile={handleInspectFileFromPlayground} />
-          </div>
-          <div className="xl:col-span-6">
-            <ComparisonCharts
-              report={activeReport}
-              reportMode={reportMode}
-              selectedCaseId={selectedCaseId}
-              onSelectCase={handleSelectCase}
-            />
-          </div>
-        </section>
+        <OspExplainerCard liveReport={LIVE_BENCHMARK_REPORT} />
 
-        {/* Per-Case Trace & Source File Code Inspector */}
+        <ComparisonCharts
+          report={activeReport}
+          reportMode={reportMode}
+          selectedCaseId={selectedCaseId}
+          onSelectCase={handleSelectCase}
+        />
+
         <CaseInspector
           report={activeReport}
           selectedCaseId={selectedCaseId}
@@ -97,18 +87,21 @@ export function App() {
           onSelectFilePath={setSelectedFilePath}
         />
 
-        {/* Thin CLI Wrapper Recipe */}
+        <hr className="border-slate-200" />
+
+        <SandboxPlayground onInspectFile={handleInspectFileFromPlayground} />
+
         <RecipeViewer />
 
-        <footer className="border-t border-slate-200 pt-3 pb-6 text-center text-xs text-slate-500">
+        <footer className="border-t border-slate-200 pt-4 pb-6 text-center text-xs text-slate-500">
           <span>
             evidence-tool-harness · Static bundle ·{' '}
             <strong className="font-medium text-slate-700">
               {isLive
-                ? `Live Lanius API Run (osp-gen1 · ${activeReport.run_timestamp_utc.slice(0, 10)}; 2,220 measured tokens · $0.000067)`
-                : 'Synthetic Fixture Replay (Live API not run; measured tokens & cost are null)'}
+                ? `Live osp-gen1 run (${activeReport.run_timestamp_utc.slice(0, 10)}; 2,220 measured tokens · $0.000067)`
+                : 'Offline sample data (no live API calls)'}
             </strong>{' '}
-            · MIT code / CC0-1.0 fixtures
+            · MIT code / CC0-1.0 sample repo
           </span>
         </footer>
       </main>

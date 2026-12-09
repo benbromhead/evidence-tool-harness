@@ -1,0 +1,128 @@
+{
+  "fixture_id": "acme-worker-queue-v1",
+  "repo": "acme-worker-queue",
+  "commit": "e5f05a9b1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6f",
+  "commit_note": "Synthetic pinned snapshot revision for local reproducibility; file immutability is verified via per-file SHA-256 digests.",
+  "encoding": "utf-8",
+  "line_ending_policy": "LF (\\n); all fixture files use LF line endings and are read verbatim without line-ending conversion or byte-offset translation.",
+  "repo_root": "sandbox_repo",
+  "default_tool_max_output_bytes": 2048,
+  "pinned_host_runtime": {
+    "python_spec": ">=3.11",
+    "tested_python": "3.12.3",
+    "harness_version": "0.1.0",
+    "host_adapter_status": "host-neutral CLI + thin recipe (no global install; no unverified Pi plugin)"
+  },
+  "sources": [
+    {
+      "source_id": "docs/architecture.md",
+      "path": "docs/architecture.md",
+      "commit": "e5f05a9b1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6f",
+      "sha256": "05084d096d5d9a2bc2e7e6c8e43f0c9cff2f365370d38b10119764c7590e98a5",
+      "code_points": 292,
+      "bytes": 294,
+      "lines": 6
+    },
+    {
+      "source_id": "docs/v1/runbook.md",
+      "path": "docs/v1/runbook.md",
+      "commit": "e5f05a9b1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6f",
+      "sha256": "3661343ab8353f56ae3df5e16d78d39740a7b29d1a27fbf82a3b05a682117000",
+      "code_points": 334,
+      "bytes": 334,
+      "lines": 9
+    },
+    {
+      "source_id": "docs/v2/runbook.md",
+      "path": "docs/v2/runbook.md",
+      "commit": "e5f05a9b1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6f",
+      "sha256": "ab88f45f7b60d3c9fa40bd3fe8d2d785ce7180612b30ea1c4ef9fd92d668e00b",
+      "code_points": 645,
+      "bytes": 646,
+      "lines": 10
+    },
+    {
+      "source_id": "src/queue_core/__init__.py",
+      "path": "src/queue_core/__init__.py",
+      "commit": "e5f05a9b1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6f",
+      "sha256": "5ff749d51315ed327378e3d2fe056f9bc0197f83c82ed39442fe47115983661e",
+      "code_points": 480,
+      "bytes": 480,
+      "lines": 16
+    },
+    {
+      "source_id": "src/queue_core/config.py",
+      "path": "src/queue_core/config.py",
+      "commit": "e5f05a9b1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6f",
+      "sha256": "a335e0c69f7db64fcbb2554ceee4505e56376838b172d90cf03eb6a05e7ab69f",
+      "code_points": 676,
+      "bytes": 680,
+      "lines": 19
+    },
+    {
+      "source_id": "src/queue_core/legacy_config.py",
+      "path": "src/queue_core/legacy_config.py",
+      "commit": "e5f05a9b1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6f",
+      "sha256": "d345e31e72c108b61f421d0a9583316bac54b5fd2b2095f1c2fd5aa2da5ebe0e",
+      "code_points": 420,
+      "bytes": 422,
+      "lines": 12
+    },
+    {
+      "source_id": "src/queue_core/scheduler.py",
+      "path": "src/queue_core/scheduler.py",
+      "commit": "e5f05a9b1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6f",
+      "sha256": "e5f95fa2413702735bccce36bda96c8d0d20f2351753d5d2cde1d6c4e9c865f0",
+      "code_points": 604,
+      "bytes": 604,
+      "lines": 23
+    },
+    {
+      "source_id": "src/queue_core/worker.py",
+      "path": "src/queue_core/worker.py",
+      "commit": "e5f05a9b1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6f",
+      "sha256": "0b34e09fa3aa0cf97fcc636136631c9d0a16245ec6efc052bb3c54490b407a53",
+      "code_points": 884,
+      "bytes": 891,
+      "lines": 28
+    }
+  ],
+  "cases": [
+    {
+      "case_id": "case_01_direct_symbol",
+      "category": "single_hop_exact_constant",
+      "question": "What value is set for MAX_BATCH_SIZE in queue_core?",
+      "explicit_tool_paths": ["src/queue_core/config.py"]
+    },
+    {
+      "case_id": "case_02_lease_timeout_v2",
+      "category": "versioned_runbook_disambiguation",
+      "question": "Under the active v2 queue policy, what lease timeout in seconds applies before a stalled job is reclaimed?",
+      "explicit_tool_paths": ["docs/v1/runbook.md", "docs/v2/runbook.md", "src/queue_core/config.py"]
+    },
+    {
+      "case_id": "case_03_unicode_heartbeat_skew",
+      "category": "unicode_codepoint_receipt",
+      "question": "What clock-skew tolerance rule does heartbeat_lease enforce before rejecting a worker heartbeat?",
+      "explicit_tool_paths": ["src/queue_core/worker.py", "docs/v2/runbook.md"]
+    },
+    {
+      "case_id": "case_04_retry_override_decoy",
+      "category": "superseded_decoy_failure_check",
+      "question": "What retry attempt limit applies to high-priority jobs in the active v2 queue policy?",
+      "explicit_tool_paths": ["src/queue_core/legacy_config.py", "src/queue_core/config.py"]
+    },
+    {
+      "case_id": "case_05_backoff_cap_bounded",
+      "category": "bounded_json_receipt",
+      "question": "What maximum exponential backoff in milliseconds does compute_backoff_ms enforce?",
+      "explicit_tool_paths": ["src/queue_core/scheduler.py", "docs/v2/runbook.md"]
+    },
+    {
+      "case_id": "case_06_absent_kafka_broker",
+      "category": "abstention_no_evidence",
+      "question": "What Kafka consumer group rebalance timeout is configured in acme-worker-queue?",
+      "explicit_tool_paths": ["docs/architecture.md", "src/queue_core/config.py"]
+    }
+  ]
+}

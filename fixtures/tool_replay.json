@@ -1,0 +1,98 @@
+{
+  "replay_label": "synthetic_fixture_replay",
+  "live_api_run": false,
+  "disclaimer": "Synthetic fixture replay modelling the bounded read-only evidence tool response shape for offline verification. Not live model output; provider token and billing fields are intentionally null.",
+  "model": "synthetic-fixture-replay",
+  "version": "fixture-v1",
+  "cases": {
+    "case_01_direct_symbol": {
+      "status": "answered",
+      "uncertain": false,
+      "confidence": 0.97,
+      "spans": [
+        {
+          "source_id": "src/queue_core/config.py",
+          "start": 140,
+          "end": 160,
+          "text": "MAX_BATCH_SIZE = 128",
+          "score": 0.97
+        }
+      ],
+      "billing": null,
+      "diagnostics": {"latency_ms": null, "windows": 1, "windows_left_out": 0}
+    },
+    "case_02_lease_timeout_v2": {
+      "status": "answered",
+      "uncertain": false,
+      "confidence": 0.95,
+      "spans": [
+        {
+          "source_id": "src/queue_core/config.py",
+          "start": 508,
+          "end": 675,
+          "text": "ACTIVE_LEASE_POLICY = (\n    \"Active v2 lease timeout is 30 seconds (DEFAULT_LEASE_TIMEOUT_SECONDS = 30) \"\n    \"before a stalled job is reclaimed for another worker.\"\n)",
+          "score": 0.95
+        }
+      ],
+      "billing": null,
+      "diagnostics": {"latency_ms": null, "windows": 1, "windows_left_out": 0}
+    },
+    "case_03_unicode_heartbeat_skew": {
+      "status": "answered",
+      "uncertain": false,
+      "confidence": 0.96,
+      "spans": [
+        {
+          "source_id": "src/queue_core/worker.py",
+          "start": 660,
+          "end": 815,
+          "text": "heartbeat_lease enforces a strict 250 ms clock-skew tolerance (±250 ms);\n    any heartbeat exceeding 250 ms skew is rejected and triggers lease revocation.",
+          "score": 0.96
+        }
+      ],
+      "billing": null,
+      "diagnostics": {"latency_ms": null, "windows": 1, "windows_left_out": 0}
+    },
+    "case_04_retry_override_decoy": {
+      "status": "answered",
+      "uncertain": false,
+      "confidence": 0.77,
+      "note": "Intentional failure-condition replay: valid verbatim slice from deprecated legacy_config.py that fails right_evidence.",
+      "spans": [
+        {
+          "source_id": "src/queue_core/legacy_config.py",
+          "start": 257,
+          "end": 328,
+          "text": "Deprecated v1 archive — legacy high-priority retry override: 9 attempts",
+          "score": 0.77
+        }
+      ],
+      "billing": null,
+      "diagnostics": {"latency_ms": null, "windows": 1, "windows_left_out": 0}
+    },
+    "case_05_backoff_cap_bounded": {
+      "status": "answered",
+      "uncertain": false,
+      "confidence": 0.95,
+      "spans": [
+        {
+          "source_id": "src/queue_core/scheduler.py",
+          "start": 346,
+          "end": 454,
+          "text": "compute_backoff_ms caps exponential backoff at 60_000 ms (60 seconds)\n    starting from a 500 ms base delay.",
+          "score": 0.95
+        }
+      ],
+      "billing": null,
+      "diagnostics": {"latency_ms": null, "windows": 1, "windows_left_out": 0}
+    },
+    "case_06_absent_kafka_broker": {
+      "status": "insufficient",
+      "uncertain": true,
+      "confidence": 0.06,
+      "spans": [],
+      "billing": null,
+      "diagnostics": {"latency_ms": null, "windows": 1, "windows_left_out": 0}
+    }
+  }
+}

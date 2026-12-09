@@ -1,0 +1,42 @@
+=== evidence-tool-harness :: harness [SYNTHETIC FIXTURE REPLAY] ===
+Live API: not run (offline fixture replay; provider tokens and costs are null)
+Pinned repo : acme-worker-queue @ e5f05a9b1c2d (cases=6, tool_max_output_bytes=2048)
+Sandbox     : read_only=True blocks_traversal=True blocks_abs_path=True
+
+Arm Summary (bytes/chars are NOT billed tokens; null = unmeasured offline):
+Arm                        Tool  OK    Rec   Cov   WrngV  Abst  Calls  OutBytes  MaxOutB  ToolInCh  MeasTok  CostUSD 
+---------------------------------------------------------------------------------------------------------------------
+native_search_read         off   5/6   0.80  1.00  1      1.00  14     4775      1250     -         null     null    
+native_plus_evidence_tool  on    5/6   0.80  1.00  1      1.00  12     5919      1177     7173      null     null    
+
+Per-Case Outcomes (calls / returned_bytes / outcome):
+  case_01_direct_symbol:
+    native_search_read        : correct_evidence           calls=2 out_bytes=646
+    native_plus_evidence_tool : correct_evidence           calls=2 out_bytes=921 bounded=True tool_in_chars=676
+  case_02_lease_timeout_v2:
+    native_search_read        : correct_evidence           calls=3 out_bytes=1014
+    native_plus_evidence_tool : correct_evidence           calls=2 out_bytes=1177 bounded=True tool_in_chars=1655
+  case_03_unicode_heartbeat_skew:
+    native_search_read        : correct_evidence           calls=2 out_bytes=891
+    native_plus_evidence_tool : correct_evidence           calls=2 out_bytes=1128 bounded=True tool_in_chars=1529
+  case_04_retry_override_decoy:
+    native_search_read        : correct_evidence           calls=2 out_bytes=680
+    native_plus_evidence_tool : wrong_evidence_valid_span  calls=2 out_bytes=1060 bounded=True tool_in_chars=1096
+  case_05_backoff_cap_bounded:
+    native_search_read        : wrong_evidence_valid_span  calls=3 out_bytes=1250
+    native_plus_evidence_tool : correct_evidence           calls=2 out_bytes=1074 bounded=True tool_in_chars=1249
+  case_06_absent_kafka_broker:
+    native_search_read        : correct_abstention         calls=2 out_bytes=294
+    native_plus_evidence_tool : correct_abstention         calls=2 out_bytes=559 bounded=True tool_in_chars=968
+
+Sample Verified Receipt (Success — Unicode code-point offsets & stable lines):
+  case=case_03_unicode_heartbeat_skew arm=native_plus_evidence_tool valid_span=True right_evidence=True outcome=correct_evidence
+  path=src/queue_core/worker.py commit=e5f05a9b1c2d sha256=0b34e09fa3aa0cf9...
+  code_points=[660, 815) lines=L25-L26
+  quote='heartbeat_lease enforces a strict 250 ms clock-skew tolerance (±250 ms);\n    any heartbeat exceeding 250 ms skew is rejected and triggers lease revocation.'
+
+Sample Failure Receipt (Valid slice != Right evidence):
+  case=case_04_retry_override_decoy arm=native_plus_evidence_tool valid_span=True right_evidence=False outcome=wrong_evidence_valid_span
+  path=src/queue_core/legacy_config.py commit=e5f05a9b1c2d sha256=d345e31e72c108b6...
+  code_points=[257, 328) lines=L10-L10
+  quote='Deprecated v1 archive — legacy high-priority retry override: 9 attempts'

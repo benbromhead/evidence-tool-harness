@@ -1,0 +1,25 @@
+[build-system]
+requires = ["setuptools==75.8.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "evidence-tool-harness"
+version = "0.1.0"
+description = "Read-only bounded JSON evidence tool and native coding-agent workflow comparison harness."
+readme = "README.md"
+license = { file = "LICENSE" }
+requires-python = ">=3.11"
+# Zero third-party runtime dependencies: uses Python 3.11+ standard library only.
+dependencies = []
+
+[project.optional-dependencies]
+dev = [
+    "pytest==9.0.3",
+]
+
+[tool.setuptools.packages.find]
+include = ["demo*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"

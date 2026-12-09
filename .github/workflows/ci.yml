@@ -1,0 +1,67 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  fixture-test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.11", "3.12"]
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Install package and dev dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[dev]"
+
+      - name: Run offline fixture benchmark (no network or API keys)
+        env:
+          LANIUS_API_KEY: ""
+        run: python -m demo harness --mode fixture
+
+      - name: Run standalone bounded read-only tool CLI smoke check
+        env:
+          LANIUS_API_KEY: ""
+        run: |
+          python -m demo evidence-tool \
+            --root fixtures/sandbox_repo \
+            --paths src/queue_core/worker.py docs/v2/runbook.md \
+            --question "What clock-skew tolerance rule does heartbeat_lease enforce?" \
+            --mode fixture
+
+      - name: Run unit tests
+        env:
+          LANIUS_API_KEY: ""
+        run: python -m pytest -q
+
+  web-build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Install web dependencies
+        run: npm ci
+
+      - name: Typecheck and build static web bundle
+        run: npm run build

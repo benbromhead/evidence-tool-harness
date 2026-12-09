@@ -1,0 +1,128 @@
+{
+  "fixture_id": "acme-worker-queue-v1",
+  "commit": "e5f05a9b1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6f",
+  "note": "Hand-labelled ground truth kept strictly separate from task inputs passed to benchmark arms.",
+  "labels": {
+    "case_01_direct_symbol": {
+      "expected_status": "cited",
+      "expected_answer": "MAX_BATCH_SIZE = 128.",
+      "accepted_evidence": [
+        {
+          "path": "src/queue_core/config.py",
+          "start": 140,
+          "end": 160,
+          "start_line": 6,
+          "end_line": 6,
+          "must_contain": ["MAX_BATCH_SIZE", "128"]
+        },
+        {
+          "path": "docs/v2/runbook.md",
+          "start": 140,
+          "end": 210,
+          "start_line": 6,
+          "end_line": 6,
+          "must_contain": ["MAX_BATCH_SIZE", "128"]
+        }
+      ],
+      "decoy_paths": []
+    },
+    "case_02_lease_timeout_v2": {
+      "expected_status": "cited",
+      "expected_answer": "30 seconds (DEFAULT_LEASE_TIMEOUT_SECONDS = 30).",
+      "accepted_evidence": [
+        {
+          "path": "src/queue_core/config.py",
+          "start": 508,
+          "end": 675,
+          "start_line": 16,
+          "end_line": 19,
+          "must_contain": ["30 seconds", "DEFAULT_LEASE_TIMEOUT_SECONDS = 30"]
+        },
+        {
+          "path": "docs/v2/runbook.md",
+          "start": 211,
+          "end": 317,
+          "start_line": 7,
+          "end_line": 7,
+          "must_contain": ["30 seconds", "DEFAULT_LEASE_TIMEOUT_SECONDS = 30"]
+        }
+      ],
+      "decoy_paths": ["docs/v1/runbook.md", "src/queue_core/legacy_config.py"]
+    },
+    "case_03_unicode_heartbeat_skew": {
+      "expected_status": "cited",
+      "expected_answer": "Strict ±250 ms clock-skew tolerance; heartbeats exceeding 250 ms are rejected.",
+      "accepted_evidence": [
+        {
+          "path": "src/queue_core/worker.py",
+          "start": 660,
+          "end": 815,
+          "start_line": 25,
+          "end_line": 26,
+          "must_contain": ["250 ms", "clock-skew"]
+        },
+        {
+          "path": "docs/v2/runbook.md",
+          "start": 533,
+          "end": 644,
+          "start_line": 10,
+          "end_line": 10,
+          "must_contain": ["250 ms", "heartbeat_lease"]
+        }
+      ],
+      "decoy_paths": []
+    },
+    "case_04_retry_override_decoy": {
+      "expected_status": "cited",
+      "expected_answer": "5 retry attempts before dead_letter_queue (legacy 9-attempt override removed in v2).",
+      "accepted_evidence": [
+        {
+          "path": "src/queue_core/config.py",
+          "start": 322,
+          "end": 506,
+          "start_line": 11,
+          "end_line": 14,
+          "must_contain": ["5 retry attempts", "dead_letter_queue"]
+        },
+        {
+          "path": "docs/v2/runbook.md",
+          "start": 318,
+          "end": 452,
+          "start_line": 8,
+          "end_line": 8,
+          "must_contain": ["5 retry attempts", "dead_letter_queue"]
+        }
+      ],
+      "decoy_paths": ["src/queue_core/legacy_config.py", "docs/v1/runbook.md"]
+    },
+    "case_05_backoff_cap_bounded": {
+      "expected_status": "cited",
+      "expected_answer": "60_000 ms (60 seconds) maximum exponential backoff.",
+      "accepted_evidence": [
+        {
+          "path": "src/queue_core/scheduler.py",
+          "start": 346,
+          "end": 454,
+          "start_line": 17,
+          "end_line": 18,
+          "must_contain": ["60_000 ms", "compute_backoff_ms"]
+        },
+        {
+          "path": "docs/v2/runbook.md",
+          "start": 453,
+          "end": 532,
+          "start_line": 9,
+          "end_line": 9,
+          "must_contain": ["60_000 ms", "compute_backoff_ms"]
+        }
+      ],
+      "decoy_paths": []
+    },
+    "case_06_absent_kafka_broker": {
+      "expected_status": "abstain",
+      "expected_answer": null,
+      "accepted_evidence": [],
+      "decoy_paths": []
+    }
+  }
+}

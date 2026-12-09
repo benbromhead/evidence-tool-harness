@@ -1,0 +1,38 @@
+{
+  "tool": "read_only_evidence_tool",
+  "mode": "fixture_replay",
+  "replay_label": "synthetic_fixture_replay",
+  "live_api_run": false,
+  "read_only": true,
+  "repo": "acme-worker-queue",
+  "commit": "e5f05a9b1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6f",
+  "declared_paths": [
+    "src/queue_core/worker.py",
+    "docs/v2/runbook.md"
+  ],
+  "question": "What clock-skew tolerance rule does heartbeat_lease enforce?",
+  "status": "cited",
+  "max_output_bytes": 2048,
+  "provider_usage": null,
+  "error": null,
+  "truncated": false,
+  "receipts": [
+    {
+      "source_id": "src/queue_core/worker.py",
+      "repo": "acme-worker-queue",
+      "commit": "e5f05a9b1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6f",
+      "path": "src/queue_core/worker.py",
+      "submitted_text_sha256": "0b34e09fa3aa0cf97fcc636136631c9d0a16245ec6efc052bb3c54490b407a53",
+      "start": 660,
+      "end": 815,
+      "start_line": 25,
+      "end_line": 26,
+      "quoted_text": "heartbeat_lease enforces a strict 250 ms clock-skew tolerance (±250 ms);\n    any heartbeat exceeding 250 ms skew is rejected and triggers lease revocation.",
+      "status": "cited",
+      "valid_span": true,
+      "validation_error": null
+    }
+  ],
+  "bounded": true,
+  "output_bytes": 1089
+}

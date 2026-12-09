@@ -13,7 +13,8 @@
           "end": 160,
           "start_line": 6,
           "end_line": 6,
-          "must_contain": ["MAX_BATCH_SIZE", "128"]
+          "must_contain": ["MAX_BATCH_SIZE", "128"],
+          "core_values": ["128"]
         },
         {
           "path": "docs/v2/runbook.md",
@@ -21,7 +22,8 @@
           "end": 210,
           "start_line": 6,
           "end_line": 6,
-          "must_contain": ["MAX_BATCH_SIZE", "128"]
+          "must_contain": ["MAX_BATCH_SIZE", "128"],
+          "core_values": ["128"]
         }
       ],
       "decoy_paths": []
@@ -36,7 +38,17 @@
           "end": 675,
           "start_line": 16,
           "end_line": 19,
-          "must_contain": ["30 seconds", "DEFAULT_LEASE_TIMEOUT_SECONDS = 30"]
+          "must_contain": ["30 seconds", "DEFAULT_LEASE_TIMEOUT_SECONDS = 30"],
+          "core_values": ["30 seconds", "DEFAULT_LEASE_TIMEOUT_SECONDS = 30"]
+        },
+        {
+          "path": "src/queue_core/config.py",
+          "start": 161,
+          "end": 195,
+          "start_line": 7,
+          "end_line": 7,
+          "must_contain": ["DEFAULT_LEASE_TIMEOUT_SECONDS", "30"],
+          "core_values": ["30"]
         },
         {
           "path": "docs/v2/runbook.md",
@@ -44,7 +56,8 @@
           "end": 317,
           "start_line": 7,
           "end_line": 7,
-          "must_contain": ["30 seconds", "DEFAULT_LEASE_TIMEOUT_SECONDS = 30"]
+          "must_contain": ["30 seconds", "DEFAULT_LEASE_TIMEOUT_SECONDS = 30"],
+          "core_values": ["30 seconds", "DEFAULT_LEASE_TIMEOUT_SECONDS = 30"]
         }
       ],
       "decoy_paths": ["docs/v1/runbook.md", "src/queue_core/legacy_config.py"]
@@ -59,7 +72,17 @@
           "end": 815,
           "start_line": 25,
           "end_line": 26,
-          "must_contain": ["250 ms", "clock-skew"]
+          "must_contain": ["250 ms", "clock-skew"],
+          "core_values": ["250 ms", "±250 ms"]
+        },
+        {
+          "path": "src/queue_core/worker.py",
+          "start": 828,
+          "end": 883,
+          "start_line": 28,
+          "end_line": 28,
+          "must_contain": ["abs(observed_skew_ms)", "CLOCK_SKEW_TOLERANCE_MS"],
+          "core_values": ["abs(observed_skew_ms) <= CLOCK_SKEW_TOLERANCE_MS", "CLOCK_SKEW_TOLERANCE_MS"]
         },
         {
           "path": "docs/v2/runbook.md",
@@ -67,7 +90,8 @@
           "end": 644,
           "start_line": 10,
           "end_line": 10,
-          "must_contain": ["250 ms", "heartbeat_lease"]
+          "must_contain": ["250 ms", "heartbeat_lease"],
+          "core_values": ["±250 ms", "250 ms"]
         }
       ],
       "decoy_paths": []
@@ -82,7 +106,8 @@
           "end": 506,
           "start_line": 11,
           "end_line": 14,
-          "must_contain": ["5 retry attempts", "dead_letter_queue"]
+          "must_contain": ["5 retry attempts", "dead_letter_queue"],
+          "core_values": ["5 retry attempts"]
         },
         {
           "path": "docs/v2/runbook.md",
@@ -90,7 +115,8 @@
           "end": 452,
           "start_line": 8,
           "end_line": 8,
-          "must_contain": ["5 retry attempts", "dead_letter_queue"]
+          "must_contain": ["5 retry attempts", "dead_letter_queue"],
+          "core_values": ["5 retry attempts"]
         }
       ],
       "decoy_paths": ["src/queue_core/legacy_config.py", "docs/v1/runbook.md"]
@@ -105,7 +131,8 @@
           "end": 454,
           "start_line": 17,
           "end_line": 18,
-          "must_contain": ["60_000 ms", "compute_backoff_ms"]
+          "must_contain": ["60_000 ms", "compute_backoff_ms"],
+          "core_values": ["60_000 ms", "60_000"]
         },
         {
           "path": "docs/v2/runbook.md",
@@ -113,7 +140,8 @@
           "end": 532,
           "start_line": 9,
           "end_line": 9,
-          "must_contain": ["60_000 ms", "compute_backoff_ms"]
+          "must_contain": ["60_000 ms", "compute_backoff_ms"],
+          "core_values": ["60_000 ms"]
         }
       ],
       "decoy_paths": []

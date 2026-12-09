@@ -89,3 +89,51 @@ def test_receipt_validation_and_outcome_separation() -> None:
     assert build_and_verify_receipt(sample_src, 0, 4, "Café", expected_sha256="0" * 64).valid_span is False
     with pytest.raises(ValueError):
         derive_line_range(sample_text, 3, 3)
+
+
+def test_tight_spans_and_evidence_pass_while_wrong_lines_and_decoys_fail() -> None:
+    bundle, gold = load_fixture_bundle()
+
+    # Exact tight atomic spans on the right file and target lines pass
+    config = bundle.sources["src/queue_core/config.py"]
+    worker = bundle.sources["src/queue_core/worker.py"]
+    sched = bundle.sources["src/queue_core/scheduler.py"]
+    legacy = bundle.sources["src/queue_core/legacy_config.py"]
+
+    cases_and_quotes = [
+        ("case_01_direct_symbol", config, "128"),
+        ("case_02_lease_timeout_v2", config, "30 seconds"),
+        ("case_03_unicode_heartbeat_skew", worker, "abs(observed_skew_ms) <= CLOCK_SKEW_TOLERANCE_MS"),
+        ("case_04_retry_override_decoy", config, "5 retry attempts"),
+        ("case_05_backoff_cap_bounded", sched, "60_000 ms"),
+    ]
+    for cid, src, q in cases_and_quotes:
+        start = src.text.index(q)
+        rc = build_and_verify_receipt(src, start, start + len(q), q, expected_commit=bundle.commit)
+        assert rc.valid_span is True
+        outcome, valid_span, right_ev = grade_case_result([rc], abstained=False, gold_label=gold[cid])
+        assert (outcome, valid_span, right_ev) == ("correct_evidence", True, True), cid
+
+    # Wrong line in right file (e.g. scheduler.py def line L14-15) MUST still fail
+    wrong_sched = 'def compute_backoff_ms(attempt: int) -> int:\n    """Compute bounded exponential retry backoff in milliseconds.'
+    ws_s = sched.text.index(wrong_sched)
+    ws_rc = build_and_verify_receipt(sched, ws_s, ws_s + len(wrong_sched), wrong_sched, expected_commit=bundle.commit)
+    assert grade_case_result([ws_rc], abstained=False, gold_label=gold["case_05_backoff_cap_bounded"]) == (
+        "wrong_evidence_valid_span",
+        True,
+        False,
+    )
+
+    # Decoy primary span MUST NOT be rescued even if evidence_receipts contains the active file
+    decoy_q = "Deprecated v1 archive — legacy high-priority retry override: 9 attempts"
+    d_s = legacy.text.index(decoy_q)
+    decoy_rc = build_and_verify_receipt(legacy, d_s, d_s + len(decoy_q), decoy_q, expected_commit=bundle.commit)
+    active_q = "5 retry attempts"
+    a_s = config.text.index(active_q)
+    active_ev = build_and_verify_receipt(config, a_s, a_s + len(active_q), active_q, expected_commit=bundle.commit)
+    assert grade_case_result(
+        [decoy_rc],
+        abstained=False,
+        gold_label=gold["case_04_retry_override_decoy"],
+        evidence_receipts=[active_ev],
+    ) == ("wrong_evidence_valid_span", True, False)

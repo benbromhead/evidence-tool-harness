@@ -2,6 +2,7 @@ import tasksJson from '../../../fixtures/tasks.json';
 import goldLabelsJson from '../../../fixtures/gold_labels.json';
 import toolReplayJson from '../../../fixtures/tool_replay.json';
 import replayReportJson from '../../../examples/fixture-replay.json';
+import liveReportJson from '../../../examples/live_osp_gen1_report.json';
 import piToolRecipeRaw from '../../../examples/pi_tool_recipe.md?raw';
 
 import archMdRaw from '../../../fixtures/sandbox_repo/docs/architecture.md?raw';
@@ -27,6 +28,8 @@ export const TASKS_MANIFEST = tasksJson as unknown as TasksManifest;
 export const GOLD_LABELS = goldLabelsJson as unknown as GoldLabelsManifest;
 export const TOOL_REPLAY = toolReplayJson as unknown as ToolReplayManifest;
 export const BENCHMARK_REPORT = replayReportJson as unknown as BenchmarkReplayReport;
+export const FIXTURE_BENCHMARK_REPORT = BENCHMARK_REPORT;
+export const LIVE_BENCHMARK_REPORT = liveReportJson as unknown as BenchmarkReplayReport;
 export const PI_TOOL_RECIPE_MD = piToolRecipeRaw;
 
 const RAW_SANDBOX_FILES: Record<string, string> = {

@@ -10,7 +10,7 @@ from __future__ import annotations
 import json
 import math
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
@@ -82,6 +82,9 @@ class ToolCallOutcome:
     selector_tokens: int | None
     measured_cost: float | None
     provider_latency_ms: float | None
+    evidence_receipts: list[EvidenceReceipt] = field(default_factory=list)
+    api_status: str | None = None
+    diagnostics_note: str | None = None
 
 
 def extract_query_tokens(question: str) -> tuple[set[str], set[str]]:
@@ -220,21 +223,74 @@ def _ad_hoc_local_extract(sources: list[SourceFile], question: str, commit: str)
     return [receipt], False
 
 
+def _verify_raw_spans(
+    raw_spans: list[dict[str, Any]],
+    source_by_id: dict[str, SourceFile],
+    repo: str,
+    commit: str,
+    api_status: str,
+    missing_source_prefix: str,
+) -> list[EvidenceReceipt]:
+    verified: list[EvidenceReceipt] = []
+    for sp in raw_spans:
+        sid = str(sp.get("source_id", ""))
+        src = source_by_id.get(sid)
+        if src is None:
+            verified.append(
+                EvidenceReceipt(
+                    source_id=sid,
+                    repo=repo,
+                    commit=commit,
+                    path=sid,
+                    submitted_text_sha256="",
+                    start=sp.get("start", -1),
+                    end=sp.get("end", -1),
+                    start_line=None,
+                    end_line=None,
+                    quoted_text=str(sp.get("text", "")),
+                    status=api_status,
+                    valid_span=False,
+                    validation_error=f"{missing_source_prefix} {sid!r}",
+                )
+            )
+        else:
+            verified.append(
+                build_and_verify_receipt(
+                    source=src,
+                    start=sp.get("start", -1),
+                    end=sp.get("end", -1),
+                    quoted_text=str(sp.get("text", "")),
+                    status=api_status,
+                    expected_commit=commit,
+                )
+            )
+    return verified
+
+
 def _enforce_byte_bound(
     base_envelope: dict[str, Any],
     receipts: list[EvidenceReceipt],
     max_output_bytes: int,
-) -> tuple[dict[str, Any], list[EvidenceReceipt], int, bool, bool]:
+    evidence_receipts: list[EvidenceReceipt] | None = None,
+) -> tuple[dict[str, Any], list[EvidenceReceipt], list[EvidenceReceipt], int, bool, bool]:
     """Serialize envelope enforcing UTF-8 byte length <= max_output_bytes."""
     kept = list(receipts)
+    kept_evidence = list(evidence_receipts or [])
     truncated = False
 
-    def _measure(recs: list[EvidenceReceipt], is_trunc: bool, status_override: str | None = None) -> tuple[dict[str, Any], int]:
+    def _measure(
+        recs: list[EvidenceReceipt],
+        ev_recs: list[EvidenceReceipt],
+        is_trunc: bool,
+        status_override: str | None = None,
+    ) -> tuple[dict[str, Any], int]:
         env = dict(base_envelope)
         if status_override is not None:
             env["status"] = status_override
         env["truncated"] = is_trunc
         env["receipts"] = [r.to_dict() for r in recs]
+        if ev_recs:
+            env["evidence_spans"] = [r.to_dict() for r in ev_recs]
         env["bounded"] = True
         env["output_bytes"] = 0
         # Two-pass exact byte sizing including output_bytes digits
@@ -246,15 +302,20 @@ def _enforce_byte_bound(
             raw_pass2 = json.dumps(env, ensure_ascii=False).encode("utf-8")
         return env, len(raw_pass2)
 
-    env, size = _measure(kept, truncated)
+    env, size = _measure(kept, kept_evidence, truncated)
+    while size > max_output_bytes and kept_evidence:
+        kept_evidence.pop()
+        truncated = True
+        env, size = _measure(kept, kept_evidence, truncated)
+
     while size > max_output_bytes and kept:
         kept.pop()
         truncated = True
-        env, size = _measure(kept, truncated)
+        env, size = _measure(kept, kept_evidence, truncated)
 
     bounded = size <= max_output_bytes
     env["bounded"] = bounded
-    return env, kept, size, bounded, truncated
+    return env, kept, kept_evidence, size, bounded, truncated
 
 
 def invoke_evidence_tool(
@@ -297,6 +358,7 @@ def invoke_evidence_tool(
     tool_input_chars = sum(len(s.text) for s in sources)
 
     receipts: list[EvidenceReceipt] = []
+    evidence_receipts: list[EvidenceReceipt] = []
     status = "cited"
     abstained = False
     had_error = False
@@ -306,6 +368,8 @@ def invoke_evidence_tool(
     selector_tokens: int | None = None
     measured_cost: float | None = None
     provider_latency_ms: float | None = None
+    api_status: str | None = None
+    diagnostics_note: str | None = None
 
     if mode == "fixture":
         if replay_entry is not None:
@@ -313,43 +377,33 @@ def invoke_evidence_tool(
             version_name = replay_version
             api_status = str(replay_entry.get("status", "empty"))
             raw_spans = list(replay_entry.get("spans") or [])[:max_spans]
-            if api_status in VALID_ABSTAIN_STATUSES and not raw_spans:
+            raw_evidence = list(replay_entry.get("evidence") or [])[:max_spans]
+            if api_status in VALID_ABSTAIN_STATUSES:
                 status = "abstained"
                 abstained = True
+                if raw_spans or raw_evidence:
+                    diagnostics_note = (
+                        f"Replay status={api_status!r} treated as abstained "
+                        f"(discarded {len(raw_spans)} trailing span(s), {len(raw_evidence)} evidence span(s))"
+                    )
             elif api_status in VALID_ANSWER_STATUSES and raw_spans:
                 status = "cited"
-                for sp in raw_spans:
-                    sid = str(sp.get("source_id", ""))
-                    src = source_by_id.get(sid)
-                    if src is None:
-                        receipts.append(
-                            EvidenceReceipt(
-                                source_id=sid,
-                                repo=repo,
-                                commit=commit,
-                                path=sid,
-                                submitted_text_sha256="",
-                                start=sp.get("start", -1),
-                                end=sp.get("end", -1),
-                                start_line=None,
-                                end_line=None,
-                                quoted_text=str(sp.get("text", "")),
-                                status=api_status,
-                                valid_span=False,
-                                validation_error=f"Span source_id {sid!r} was not in declared paths",
-                            )
-                        )
-                    else:
-                        receipts.append(
-                            build_and_verify_receipt(
-                                source=src,
-                                start=sp.get("start", -1),
-                                end=sp.get("end", -1),
-                                quoted_text=str(sp.get("text", "")),
-                                status=api_status,
-                                expected_commit=commit,
-                            )
-                        )
+                receipts = _verify_raw_spans(
+                    raw_spans=raw_spans,
+                    source_by_id=source_by_id,
+                    repo=repo,
+                    commit=commit,
+                    api_status=api_status,
+                    missing_source_prefix="Span source_id was not in declared paths:",
+                )
+                evidence_receipts = _verify_raw_spans(
+                    raw_spans=raw_evidence,
+                    source_by_id=source_by_id,
+                    repo=repo,
+                    commit=commit,
+                    api_status=api_status,
+                    missing_source_prefix="Evidence source_id was not in declared paths:",
+                )
             else:
                 status = "error"
                 had_error = True
@@ -371,49 +425,42 @@ def invoke_evidence_tool(
             )
             model_name = resp.model
             version_name = resp.lane
+            api_status = resp.status
             selector_tokens = resp.input_tokens
             measured_cost = resp.measured_cost_usd
             provider_latency_ms = resp.provider_latency_ms
             raw_spans = list(resp.spans)[:max_spans]
+            raw_evidence = list(resp.evidence_spans)[:max_spans]
 
-            # Strictly distinguish valid abstention from malformed/error responses
-            if resp.status in VALID_ABSTAIN_STATUSES and not raw_spans:
+            # Strictly distinguish valid abstention from malformed/error responses.
+            # When the API reports status='empty' or 'insufficient', treat cleanly as abstained
+            # even if a trailing low-confidence span or evidence span was attached.
+            if resp.status in VALID_ABSTAIN_STATUSES:
                 status = "abstained"
                 abstained = True
+                if raw_spans or raw_evidence:
+                    diagnostics_note = (
+                        f"API status={resp.status!r} treated as abstained "
+                        f"(discarded {len(raw_spans)} trailing span(s), {len(raw_evidence)} evidence span(s))"
+                    )
             elif resp.status in VALID_ANSWER_STATUSES and raw_spans:
                 status = "cited"
-                for sp in raw_spans:
-                    sid = str(sp.get("source_id", ""))
-                    src = source_by_id.get(sid)
-                    if src is None:
-                        receipts.append(
-                            EvidenceReceipt(
-                                source_id=sid,
-                                repo=repo,
-                                commit=commit,
-                                path=sid,
-                                submitted_text_sha256="",
-                                start=sp.get("start", -1),
-                                end=sp.get("end", -1),
-                                start_line=None,
-                                end_line=None,
-                                quoted_text=str(sp.get("text", "")),
-                                status=resp.status,
-                                valid_span=False,
-                                validation_error=f"API returned source_id {sid!r} outside declared paths",
-                            )
-                        )
-                    else:
-                        receipts.append(
-                            build_and_verify_receipt(
-                                source=src,
-                                start=sp.get("start", -1),
-                                end=sp.get("end", -1),
-                                quoted_text=str(sp.get("text", "")),
-                                status=resp.status,
-                                expected_commit=commit,
-                            )
-                        )
+                receipts = _verify_raw_spans(
+                    raw_spans=raw_spans,
+                    source_by_id=source_by_id,
+                    repo=repo,
+                    commit=commit,
+                    api_status=resp.status,
+                    missing_source_prefix="API returned source_id outside declared paths:",
+                )
+                evidence_receipts = _verify_raw_spans(
+                    raw_spans=raw_evidence,
+                    source_by_id=source_by_id,
+                    repo=repo,
+                    commit=commit,
+                    api_status=resp.status,
+                    missing_source_prefix="API returned evidence source_id outside declared paths:",
+                )
             else:
                 status = "error"
                 had_error = True
@@ -428,6 +475,19 @@ def invoke_evidence_tool(
     else:
         raise ValueError(f"Unsupported mode: {mode!r}")
 
+    provider_usage: dict[str, Any] | None = None
+    if mode == "live":
+        provider_usage = {
+            "model": model_name,
+            "lane": version_name,
+            "api_status": api_status,
+            "input_tokens": selector_tokens,
+            "measured_cost_usd": measured_cost,
+            "provider_latency_ms": provider_latency_ms,
+        }
+        if diagnostics_note is not None:
+            provider_usage["diagnostics_note"] = diagnostics_note
+
     base_envelope: dict[str, Any] = {
         "tool": "read_only_evidence_tool",
         "mode": "fixture_replay" if mode == "fixture" else "live",
@@ -440,24 +500,15 @@ def invoke_evidence_tool(
         "question": question,
         "status": status,
         "max_output_bytes": max_output_bytes,
-        "provider_usage": (
-            {
-                "model": model_name,
-                "lane": version_name,
-                "input_tokens": selector_tokens,
-                "measured_cost_usd": measured_cost,
-                "provider_latency_ms": provider_latency_ms,
-            }
-            if mode == "live"
-            else None
-        ),
+        "provider_usage": provider_usage,
         "error": error_message,
     }
 
-    envelope, kept_receipts, output_bytes, bounded, truncated = _enforce_byte_bound(
+    envelope, kept_receipts, kept_evidence, output_bytes, bounded, truncated = _enforce_byte_bound(
         base_envelope=base_envelope,
         receipts=receipts,
         max_output_bytes=max_output_bytes,
+        evidence_receipts=evidence_receipts,
     )
 
     return ToolCallOutcome(
@@ -477,6 +528,9 @@ def invoke_evidence_tool(
         selector_tokens=selector_tokens,
         measured_cost=measured_cost,
         provider_latency_ms=provider_latency_ms,
+        evidence_receipts=kept_evidence,
+        api_status=api_status,
+        diagnostics_note=diagnostics_note,
     )
 
 

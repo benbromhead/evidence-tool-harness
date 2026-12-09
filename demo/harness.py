@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import time
+import uuid
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -231,7 +232,7 @@ def run_native_plus_evidence_tool(
         replay_model=bundle.tool_replay.get("model", "synthetic-fixture-replay"),
         replay_version=bundle.tool_replay.get("version", "fixture-v1"),
         live_client=live_client,
-        idempotency_key=f"harness-{bundle.fixture_id}-{case['case_id']}",
+        idempotency_key=f"harness-{bundle.fixture_id}-{case['case_id']}-{uuid.uuid4().hex[:12]}",
     )
 
     outcome, valid_span, right_evidence = grade_case_result(
@@ -239,6 +240,7 @@ def run_native_plus_evidence_tool(
         abstained=tool_result.abstained,
         gold_label=gold_label,
         error=tool_result.had_error,
+        evidence_receipts=tool_result.evidence_receipts,
     )
     elapsed_ms = (time.perf_counter() - t0) * 1000.0
 
@@ -273,5 +275,8 @@ def run_native_plus_evidence_tool(
         output_within_bound=tool_result.bounded,
         tool_input_chars=tool_result.tool_input_chars,
         receipts=tool_result.receipts,
+        evidence_receipts=tool_result.evidence_receipts,
+        api_status=tool_result.api_status,
+        diagnostics_note=tool_result.diagnostics_note,
         error_message=tool_result.error_message,
     )

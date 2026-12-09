@@ -5,21 +5,26 @@ import { SandboxPlayground } from './components/SandboxPlayground';
 import { ComparisonCharts } from './components/ComparisonCharts';
 import { CaseInspector } from './components/CaseInspector';
 import { RecipeViewer } from './components/RecipeViewer';
-import { BENCHMARK_REPORT } from './data/fixtures';
+import { FIXTURE_BENCHMARK_REPORT, LIVE_BENCHMARK_REPORT } from './data/fixtures';
+import type { ReportMode } from './types/harness';
 
 export function App() {
-  const [selectedCaseId, setSelectedCaseId] = useState<string>('case_04_retry_override_decoy');
-  const [selectedFilePath, setSelectedFilePath] = useState<string>('src/queue_core/config.py');
+  const [reportMode, setReportMode] = useState<ReportMode>('live');
+  const [selectedCaseId, setSelectedCaseId] = useState<string>('case_05_backoff_cap_bounded');
+  const [selectedFilePath, setSelectedFilePath] = useState<string>('src/queue_core/scheduler.py');
   const [activeSection, setActiveSection] = useState<'workbench' | 'inspector' | 'recipe'>(
     'workbench',
   );
 
+  const activeReport =
+    reportMode === 'live' ? LIVE_BENCHMARK_REPORT : FIXTURE_BENCHMARK_REPORT;
+
   const handleSelectCase = (caseId: string, shouldScroll = false) => {
     setSelectedCaseId(caseId);
     const matchingRow =
-      BENCHMARK_REPORT.rows.find(
+      activeReport.rows.find(
         (r) => r.case_id === caseId && r.arm === 'native_plus_evidence_tool',
-      ) ?? BENCHMARK_REPORT.rows.find((r) => r.case_id === caseId);
+      ) ?? activeReport.rows.find((r) => r.case_id === caseId);
     const firstReceiptPath = matchingRow?.receipts[0]?.path ?? matchingRow?.files_read[0];
     if (firstReceiptPath) {
       setSelectedFilePath(firstReceiptPath);
@@ -47,12 +52,20 @@ export function App() {
     }
   };
 
+  const isLive = reportMode === 'live';
+
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900">
-      <Header activeSection={activeSection} onJump={handleJump} />
+      <Header
+        activeSection={activeSection}
+        onJump={handleJump}
+        report={activeReport}
+        reportMode={reportMode}
+        onChangeReportMode={setReportMode}
+      />
 
       <main className="mx-auto max-w-[1440px] space-y-4 px-5 py-4">
-        <KpiStrip />
+        <KpiStrip report={activeReport} reportMode={reportMode} />
 
         {/* Above-the-fold Two-Column Interactive Workbench */}
         <section
@@ -64,6 +77,8 @@ export function App() {
           </div>
           <div className="xl:col-span-6">
             <ComparisonCharts
+              report={activeReport}
+              reportMode={reportMode}
               selectedCaseId={selectedCaseId}
               onSelectCase={handleSelectCase}
             />
@@ -72,6 +87,7 @@ export function App() {
 
         {/* Per-Case Trace & Source File Code Inspector */}
         <CaseInspector
+          report={activeReport}
           selectedCaseId={selectedCaseId}
           onSelectCase={(id) => handleSelectCase(id, false)}
           selectedFilePath={selectedFilePath}
@@ -83,9 +99,11 @@ export function App() {
 
         <footer className="border-t border-slate-200 pt-3 pb-6 text-center text-xs text-slate-500">
           <span>
-            evidence-tool-harness · Static offline bundle ·{' '}
+            evidence-tool-harness · Static bundle ·{' '}
             <strong className="font-medium text-slate-700">
-              Synthetic Fixture Replay (Live API not run; measured tokens &amp; cost are null)
+              {isLive
+                ? `Live Lanius API Run (osp-gen1 · ${activeReport.run_timestamp_utc.slice(0, 10)}; 2,220 measured tokens · $0.000067)`
+                : 'Synthetic Fixture Replay (Live API not run; measured tokens & cost are null)'}
             </strong>{' '}
             · MIT code / CC0-1.0 fixtures
           </span>

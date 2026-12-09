@@ -1,11 +1,24 @@
 import { CheckCircle2, HardDrive, Repeat, Lock } from 'lucide-react';
-import { BENCHMARK_REPORT } from '../data/fixtures';
+import type { BenchmarkReplayReport, ReportMode } from '../types/harness';
 
-export function KpiStrip() {
-  const off = BENCHMARK_REPORT.arm_summaries.native_search_read;
-  const on = BENCHMARK_REPORT.arm_summaries.native_plus_evidence_tool;
+interface KpiStripProps {
+  report: BenchmarkReplayReport;
+  reportMode: ReportMode;
+}
+
+export function KpiStrip({ report, reportMode }: KpiStripProps) {
+  const off = report.arm_summaries.native_search_read;
+  const on = report.arm_summaries.native_plus_evidence_tool;
   const okOff = off.correct_evidence_count + off.correct_abstention_count;
   const okOn = on.correct_evidence_count + on.correct_abstention_count;
+  const isLive = reportMode === 'live';
+
+  const accuracyTag =
+    okOn > okOff
+      ? `${(on.overall_accuracy * 100).toFixed(0)}% ON`
+      : okOn === okOff
+        ? `${(on.overall_accuracy * 100).toFixed(1)}% tie`
+        : `${(off.overall_accuracy * 100).toFixed(1)}% OFF`;
 
   return (
     <section
@@ -14,19 +27,26 @@ export function KpiStrip() {
     >
       <div className="rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-2xs">
         <div className="flex items-center justify-between text-xs font-medium text-slate-500">
-          <span>Accuracy &amp; Recall (N = 6)</span>
+          <span>Accuracy &amp; Recall (N = {off.n_cases})</span>
           <CheckCircle2 className="h-4 w-4 text-emerald-600" />
         </div>
         <div className="mt-1 flex items-baseline gap-2">
           <span className="text-xl font-bold tracking-tight text-slate-900">
             {okOff}/{off.n_cases} vs {okOn}/{on.n_cases}
           </span>
-          <span className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[11px] font-medium text-slate-700">
-            83.3% tie
+          <span
+            className={`rounded px-1.5 py-0.5 font-mono text-[11px] font-medium ${
+              okOn > okOff
+                ? 'bg-emerald-50 text-emerald-700'
+                : 'bg-slate-100 text-slate-700'
+            }`}
+          >
+            {accuracyTag}
           </span>
         </div>
         <p className="mt-1 text-[11px] text-slate-500">
-          Recall 0.80 · Cov 1.00 · Abstain 1.00 · C04 vs C05 tradeoff
+          ON: Recall {on.evidence_recall.toFixed(2)} · Cov {on.coverage.toFixed(2)} · Abstain{' '}
+          {on.abstention_accuracy.toFixed(2)} · WrongV {on.wrong_evidence_valid_span_count}
         </p>
       </div>
 
@@ -47,13 +67,14 @@ export function KpiStrip() {
           <span className="text-xs font-medium text-emerald-700">ON</span>
         </div>
         <p className="mt-1 text-[11px] text-slate-500">
-          Max single payload: {off.max_single_output_bytes} B (OFF) vs {on.max_single_output_bytes} B (ON ≤ 2,048 B)
+          Max single payload: {off.max_single_output_bytes.toLocaleString()} B (OFF) vs{' '}
+          {on.max_single_output_bytes.toLocaleString()} B (ON ≤ 2,048 B)
         </p>
       </div>
 
       <div className="rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-2xs">
         <div className="flex items-center justify-between text-xs font-medium text-slate-500">
-          <span>Tool Calls &amp; Live Usage</span>
+          <span>{isLive ? 'Live Usage (osp-gen1)' : 'Tool Calls & Live Usage'}</span>
           <Repeat className="h-4 w-4 text-indigo-600" />
         </div>
         <div className="mt-1 flex items-baseline gap-2">
@@ -61,12 +82,20 @@ export function KpiStrip() {
             {off.total_tool_calls} vs {on.total_tool_calls}
           </span>
           <span className="text-xs text-slate-500">calls</span>
-          <span className="ml-auto rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 font-mono text-[11px] text-slate-600">
-            Tokens: null
-          </span>
+          {isLive && on.total_measured_tokens !== null ? (
+            <span className="ml-auto rounded border border-emerald-200 bg-emerald-50 px-1.5 py-0.5 font-mono text-[11px] font-semibold text-emerald-800">
+              {on.total_measured_tokens.toLocaleString()} tok
+            </span>
+          ) : (
+            <span className="ml-auto rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 font-mono text-[11px] text-slate-600">
+              Tokens: null
+            </span>
+          )}
         </div>
         <p className="mt-1 text-[11px] text-slate-500">
-          Tool input: {on.total_tool_input_chars?.toLocaleString()} chars (not billed tokens) · Cost: N/A
+          {isLive && on.total_measured_cost_usd !== null
+            ? `Cost: $${on.total_measured_cost_usd.toFixed(6)} · Provider: ${on.provider_latency_ms_total?.toFixed(0) ?? '—'} ms · E2E: ${(on.local_end_to_end_ms_total / 1000).toFixed(2)} s`
+            : `Tool input: ${on.total_tool_input_chars?.toLocaleString()} chars (not billed tokens) · Cost: N/A`}
         </p>
       </div>
 

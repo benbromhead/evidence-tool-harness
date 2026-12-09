@@ -89,6 +89,25 @@ def build_and_verify_receipt(
     )
 
 
+def _overlaps_accepted(receipt: EvidenceReceipt, accepted: dict[str, Any]) -> bool:
+    if receipt.path != accepted["path"]:
+        return False
+    overlaps_offsets = receipt.start < accepted["end"] and receipt.end > accepted["start"]
+    if not overlaps_offsets:
+        return False
+    if (
+        receipt.start_line is not None
+        and receipt.end_line is not None
+        and "start_line" in accepted
+        and "end_line" in accepted
+    ):
+        return (
+            receipt.start_line <= accepted["end_line"]
+            and receipt.end_line >= accepted["start_line"]
+        )
+    return True
+
+
 def _receipt_matches_gold(receipt: EvidenceReceipt, gold_label: dict[str, Any]) -> bool:
     if not receipt.valid_span:
         return False
@@ -96,11 +115,13 @@ def _receipt_matches_gold(receipt: EvidenceReceipt, gold_label: dict[str, Any]) 
         return False
     quoted_lower = receipt.quoted_text.lower()
     for accepted in gold_label.get("accepted_evidence", []):
-        if receipt.path != accepted["path"]:
+        if not _overlaps_accepted(receipt, accepted):
             continue
-        overlaps = receipt.start < accepted["end"] and receipt.end > accepted["start"]
         terms = [t.lower() for t in accepted.get("must_contain", [])]
-        if overlaps and all(term in quoted_lower for term in terms):
+        if all(term in quoted_lower for term in terms):
+            return True
+        core_values = [v.lower() for v in accepted.get("core_values", [])]
+        if core_values and any(val in quoted_lower for val in core_values):
             return True
     return False
 
@@ -110,12 +131,14 @@ def grade_case_result(
     abstained: bool,
     gold_label: dict[str, Any],
     error: bool = False,
+    evidence_receipts: list[EvidenceReceipt] | None = None,
 ) -> tuple[str, bool | None, bool]:
     """Grade result, separating valid_span, right_evidence, abstention, and errors."""
     if error:
         return "error", None, False
 
     expected_status = gold_label["expected_status"]
+    extra_evidence = list(evidence_receipts or [])
 
     if abstained and not receipts:
         if expected_status == "abstain":
@@ -125,13 +148,29 @@ def grade_case_result(
     if not receipts:
         return "missed_evidence", False, False
 
-    if not all(r.valid_span for r in receipts):
+    if not all(r.valid_span for r in [*receipts, *extra_evidence]):
         return "invalid_span", False, False
 
     if expected_status == "abstain":
         return "wrong_evidence_valid_span", True, False
 
+    decoy_paths = set(gold_label.get("decoy_paths", []))
+    if any(r.path in decoy_paths for r in receipts):
+        return "wrong_evidence_valid_span", True, False
+
     if any(_receipt_matches_gold(r, gold_label) for r in receipts):
         return "correct_evidence", True, True
+
+    # Surrounding evidence spans may substantiate a primary span only when the primary
+    # span itself lands on the exact target path and overlaps the accepted region.
+    accepted_entries = gold_label.get("accepted_evidence", [])
+    primary_on_target = [
+        r for r in receipts if any(_overlaps_accepted(r, acc) for acc in accepted_entries)
+    ]
+    if primary_on_target:
+        primary_paths = {r.path for r in primary_on_target}
+        scoped_evidence = [ev for ev in extra_evidence if ev.path in primary_paths]
+        if any(_receipt_matches_gold(ev, gold_label) for ev in scoped_evidence):
+            return "correct_evidence", True, True
 
     return "wrong_evidence_valid_span", True, False

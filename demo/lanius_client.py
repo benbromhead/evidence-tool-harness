@@ -13,7 +13,7 @@ import os
 import time
 import urllib.error
 import urllib.request
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any
 
 from .models import SourceFile
@@ -54,6 +54,7 @@ class ExtractResponse:
     input_tokens: int | None
     measured_cost_usd: float | None
     billing_status: str | None
+    evidence_spans: list[dict[str, Any]] = field(default_factory=list)
 
 
 def redact_secret(text: str, secret: str) -> str:
@@ -155,7 +156,15 @@ class LaniusExtractClient:
             safe_msg = redact_secret(str(exc), self._api_key)
             raise LiveAPIError(f"Lanius API response error ({type(exc).__name__}): {safe_msg}") from None
 
-        if not isinstance(parsed, dict) or "status" not in parsed:
+        if not isinstance(parsed, dict):
+            raise LiveAPIError("Lanius API returned malformed non-object JSON response")
+        if parsed.get("idempotency_replay") is True and parsed.get("result_available") is False:
+            req_id = parsed.get("request_id", "unknown")
+            raise LiveAPIError(
+                f"Lanius API returned an idempotency replay without stored results "
+                f"(request_id={req_id}); send a fresh Idempotency-Key for a new run."
+            )
+        if "status" not in parsed:
             raise LiveAPIError("Lanius API returned malformed response without 'status' field")
 
         status = str(parsed["status"])
@@ -180,9 +189,10 @@ class LaniusExtractClient:
         else:
             provider_latency = float(provider_latency)
 
-        spans = parsed.get("spans") or []
-        if not spans and parsed.get("evidence"):
-            spans = parsed["evidence"]
+        raw_spans = parsed.get("spans")
+        spans = list(raw_spans) if isinstance(raw_spans, list) else []
+        raw_evidence = parsed.get("evidence")
+        evidence_spans = list(raw_evidence) if isinstance(raw_evidence, list) else []
 
         return ExtractResponse(
             request_id=parsed.get("request_id"),
@@ -191,12 +201,13 @@ class LaniusExtractClient:
             status=status,
             uncertain=bool(parsed.get("uncertain", False)),
             confidence=parsed.get("confidence"),
-            spans=list(spans),
+            spans=spans,
             provider_latency_ms=provider_latency,
             network_roundtrip_ms=elapsed_ms,
             input_tokens=input_tokens,
             measured_cost_usd=measured_cost_usd,
             billing_status=billing.get("status"),
+            evidence_spans=evidence_spans,
         )
 
 

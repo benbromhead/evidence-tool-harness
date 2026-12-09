@@ -8,7 +8,6 @@ import {
   Sparkles,
 } from 'lucide-react';
 import {
-  BENCHMARK_REPORT,
   CASE_SHORT_LABELS,
   GOLD_LABELS,
   SANDBOX_FILE_PATHS,
@@ -16,9 +15,15 @@ import {
   TASKS_MANIFEST,
 } from '../data/fixtures';
 import { toCodePoints } from '../lib/receipt';
-import type { BenchmarkRow, EvidenceReceipt, SourceFile } from '../types/harness';
+import type {
+  BenchmarkReplayReport,
+  BenchmarkRow,
+  EvidenceReceipt,
+  SourceFile,
+} from '../types/harness';
 
 interface CaseInspectorProps {
+  report: BenchmarkReplayReport;
   selectedCaseId: string;
   onSelectCase: (caseId: string) => void;
   selectedFilePath: string;
@@ -168,6 +173,7 @@ function ReceiptDetail({
 }
 
 export function CaseInspector({
+  report,
   selectedCaseId,
   onSelectCase,
   selectedFilePath,
@@ -183,12 +189,12 @@ export function CaseInspector({
   const { offRow, onRow } = useMemo(() => {
     const id = activeTask?.case_id ?? '';
     return {
-      offRow: BENCHMARK_REPORT.rows.find((r) => r.case_id === id && r.arm === 'native_search_read'),
-      onRow: BENCHMARK_REPORT.rows.find(
+      offRow: report.rows.find((r) => r.case_id === id && r.arm === 'native_search_read'),
+      onRow: report.rows.find(
         (r) => r.case_id === id && r.arm === 'native_plus_evidence_tool',
       ),
     };
-  }, [activeTask]);
+  }, [activeTask, report]);
 
   const activeSource: SourceFile | undefined =
     SANDBOX_SOURCES[selectedFilePath] ?? SANDBOX_SOURCES['src/queue_core/worker.py'];
@@ -335,11 +341,15 @@ export function CaseInspector({
               </div>
               <div>
                 <dt className="font-sans text-[10px] text-slate-500">Tokens</dt>
-                <dd className="text-slate-400">null</dd>
+                <dd className={onRow.selector_tokens !== null ? 'font-bold text-emerald-700' : 'text-slate-400'}>
+                  {onRow.selector_tokens !== null ? onRow.selector_tokens : 'null'}
+                </dd>
               </div>
               <div>
                 <dt className="font-sans text-[10px] text-slate-500">Cost USD</dt>
-                <dd className="text-slate-400">null</dd>
+                <dd className={onRow.measured_cost !== null ? 'font-semibold text-emerald-700' : 'text-slate-400'}>
+                  {onRow.measured_cost !== null ? `$${onRow.measured_cost.toFixed(6)}` : 'null'}
+                </dd>
               </div>
             </dl>
 
@@ -400,11 +410,15 @@ export function CaseInspector({
               </div>
               <div>
                 <dt className="font-sans text-[10px] text-slate-500">Tokens</dt>
-                <dd className="text-slate-400">null</dd>
+                <dd className={onRow.selector_tokens !== null ? 'font-bold text-emerald-700' : 'text-slate-400'}>
+                  {onRow.selector_tokens !== null ? onRow.selector_tokens : 'null'}
+                </dd>
               </div>
               <div>
                 <dt className="font-sans text-[10px] text-slate-500">Cost USD</dt>
-                <dd className="text-slate-400">null</dd>
+                <dd className={onRow.measured_cost !== null ? 'font-semibold text-emerald-700' : 'text-slate-400'}>
+                  {onRow.measured_cost !== null ? `$${onRow.measured_cost.toFixed(6)}` : 'null'}
+                </dd>
               </div>
             </dl>
 

@@ -34,6 +34,8 @@ export interface TasksManifest {
   cases: BenchmarkTask[];
 }
 
+export type ReportMode = 'live' | 'fixture';
+
 export interface AcceptedEvidence {
   path: string;
   start: number;
@@ -41,6 +43,7 @@ export interface AcceptedEvidence {
   start_line: number;
   end_line: number;
   must_contain: string[];
+  core_values?: string[];
 }
 
 export interface GoldLabel {
@@ -169,6 +172,9 @@ export interface BenchmarkRow {
   output_within_bound: boolean;
   tool_input_chars: number | null;
   receipts: EvidenceReceipt[];
+  evidence_receipts?: EvidenceReceipt[];
+  api_status?: string | null;
+  diagnostics_note?: string | null;
   error_message: string | null;
 }
 

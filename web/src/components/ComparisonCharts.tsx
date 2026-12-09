@@ -10,8 +10,8 @@ import {
   ResponsiveContainer,
 } from 'recharts';
 import { CheckCircle2, XCircle, MinusCircle, ArrowDownRight } from 'lucide-react';
-import { BENCHMARK_REPORT, CASE_SHORT_LABELS, TASKS_MANIFEST } from '../data/fixtures';
-import type { BenchmarkRow } from '../types/harness';
+import { CASE_SHORT_LABELS, TASKS_MANIFEST } from '../data/fixtures';
+import type { BenchmarkReplayReport, BenchmarkRow, ReportMode } from '../types/harness';
 
 interface ChartRow {
   caseId: string;
@@ -27,6 +27,8 @@ interface ChartRow {
 }
 
 interface ComparisonChartsProps {
+  report: BenchmarkReplayReport;
+  reportMode: ReportMode;
   selectedCaseId: string;
   onSelectCase: (caseId: string, scroll?: boolean) => void;
 }
@@ -47,10 +49,17 @@ function outcomeShort(outcome: BenchmarkRow['outcome']): {
   }
 }
 
-export function ComparisonCharts({ selectedCaseId, onSelectCase }: ComparisonChartsProps) {
+export function ComparisonCharts({
+  report,
+  reportMode,
+  selectedCaseId,
+  onSelectCase,
+}: ComparisonChartsProps) {
+  const isLive = reportMode === 'live';
+
   const chartData = useMemo<ChartRow[]>(() => {
     const byCase = new Map<string, { off?: BenchmarkRow; on?: BenchmarkRow }>();
-    for (const row of BENCHMARK_REPORT.rows) {
+    for (const row of report.rows) {
       const entry = byCase.get(row.case_id) ?? {};
       if (row.arm === 'native_search_read') entry.off = row;
       else entry.on = row;
@@ -64,11 +73,14 @@ export function ComparisonCharts({ selectedCaseId, onSelectCase }: ComparisonCha
       const shortCode = `C0${idx + 1}`;
       let winnerNote = 'Both arms match';
       if (task.case_id === 'case_01_direct_symbol') {
-        winnerNote = 'Native wins footprint (646 B vs 921 B)';
+        winnerNote = `Native wins footprint (${off?.returned_output_bytes ?? 0} B vs ${on?.returned_output_bytes ?? 0} B)`;
       } else if (task.case_id === 'case_04_retry_override_decoy') {
-        winnerNote = 'Native wins (Tool-ON cites v1 decoy)';
+        winnerNote =
+          on?.outcome === 'correct_evidence'
+            ? 'Both avoid deprecated v1 decoy'
+            : 'Native wins (Tool-ON cites v1 decoy)';
       } else if (task.case_id === 'case_05_backoff_cap_bounded') {
-        winnerNote = 'Tool-ON wins (1,074 B, 2 calls vs native miss)';
+        winnerNote = `Tool-ON wins (${on?.returned_output_bytes ?? 0} B, 2 calls vs native miss)`;
       } else if (task.case_id === 'case_06_absent_kafka_broker') {
         winnerNote = 'Both abstain cleanly (no Kafka)';
       }
@@ -86,7 +98,7 @@ export function ComparisonCharts({ selectedCaseId, onSelectCase }: ComparisonCha
         winnerNote,
       };
     });
-  }, []);
+  }, [report]);
 
   return (
     <div className="flex h-full flex-col rounded-xl border border-slate-200 bg-white shadow-2xs">
@@ -119,16 +131,28 @@ export function ComparisonCharts({ selectedCaseId, onSelectCase }: ComparisonCha
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
           <div className="rounded-lg border border-blue-200/80 bg-blue-50/70 px-3 py-2 text-[11px] text-blue-950">
             <span className="font-semibold text-blue-800">Where Native (Tool-OFF) wins: </span>
-            <span>
-              <strong className="font-mono">C01</strong> lower byte footprint (646 vs 921 B) &amp;{' '}
-              <strong className="font-mono">C04</strong> avoids deprecated v1 decoy.
-            </span>
+            {isLive ? (
+              <span>
+                Lower payload bytes on simple single-file lookups (<strong className="font-mono">C01</strong> 646 B vs 1,461 B) with zero API latency or token cost.
+              </span>
+            ) : (
+              <span>
+                <strong className="font-mono">C01</strong> lower byte footprint (646 vs 921 B) &amp;{' '}
+                <strong className="font-mono">C04</strong> avoids deprecated v1 decoy.
+              </span>
+            )}
           </div>
           <div className="rounded-lg border border-emerald-200/80 bg-emerald-50/70 px-3 py-2 text-[11px] text-emerald-950">
             <span className="font-semibold text-emerald-800">Where Tool-ON wins: </span>
-            <span>
-              <strong className="font-mono">C05</strong> bounded backoff receipt (1,074 B in 2 calls vs native 1,250 B, 3 calls wrong span).
-            </span>
+            {isLive ? (
+              <span>
+                <strong className="font-mono">6/6</strong> live accuracy (beats native miss on <strong className="font-mono">C05</strong> and avoids v1 decoy on <strong className="font-mono">C04</strong>) in 12 calls, all ≤ 1,720 B.
+              </span>
+            ) : (
+              <span>
+                <strong className="font-mono">C05</strong> bounded backoff receipt (1,074 B in 2 calls vs native 1,250 B, 3 calls wrong span).
+              </span>
+            )}
           </div>
         </div>
 

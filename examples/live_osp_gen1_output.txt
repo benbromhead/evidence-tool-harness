@@ -1,0 +1,42 @@
+=== evidence-tool-harness :: harness [LIVE API RUN] ===
+Live API: executed via Lanius POST /v1/extract
+Pinned repo : acme-worker-queue @ e5f05a9b1c2d (cases=6, tool_max_output_bytes=2048)
+Sandbox     : read_only=True blocks_traversal=True blocks_abs_path=True
+
+Arm Summary (bytes/chars are NOT billed tokens; null = unmeasured offline):
+Arm                        Tool  OK    Rec   Cov   WrngV  Abst  Calls  OutBytes  MaxOutB  ToolInCh  MeasTok  CostUSD 
+---------------------------------------------------------------------------------------------------------------------
+native_search_read         off   5/6   0.80  1.00  1      1.00  14     4775      1250     -         null     null    
+native_plus_evidence_tool  on    6/6   1.00  1.00  0      1.00  12     8962      1720     7173      2220     0.000067
+
+Per-Case Outcomes (calls / returned_bytes / outcome):
+  case_01_direct_symbol:
+    native_search_read        : correct_evidence           calls=2 out_bytes=646
+    native_plus_evidence_tool : correct_evidence           calls=2 out_bytes=1461 bounded=True tool_in_chars=676
+  case_02_lease_timeout_v2:
+    native_search_read        : correct_evidence           calls=3 out_bytes=1014
+    native_plus_evidence_tool : correct_evidence           calls=2 out_bytes=1646 bounded=True tool_in_chars=1655
+  case_03_unicode_heartbeat_skew:
+    native_search_read        : correct_evidence           calls=2 out_bytes=891
+    native_plus_evidence_tool : correct_evidence           calls=2 out_bytes=1717 bounded=True tool_in_chars=1529
+  case_04_retry_override_decoy:
+    native_search_read        : correct_evidence           calls=2 out_bytes=680
+    native_plus_evidence_tool : correct_evidence           calls=2 out_bytes=1720 bounded=True tool_in_chars=1096
+  case_05_backoff_cap_bounded:
+    native_search_read        : wrong_evidence_valid_span  calls=3 out_bytes=1250
+    native_plus_evidence_tool : correct_evidence           calls=2 out_bytes=1630 bounded=True tool_in_chars=1249
+  case_06_absent_kafka_broker:
+    native_search_read        : correct_abstention         calls=2 out_bytes=294
+    native_plus_evidence_tool : correct_abstention         calls=2 out_bytes=788 bounded=True tool_in_chars=968
+
+Sample Verified Receipt (Success — Unicode code-point offsets & stable lines):
+  case=case_03_unicode_heartbeat_skew arm=native_plus_evidence_tool valid_span=True right_evidence=True outcome=correct_evidence
+  path=src/queue_core/worker.py commit=e5f05a9b1c2d sha256=0b34e09fa3aa0cf9...
+  code_points=[835, 883) lines=L28-L28
+  quote='abs(observed_skew_ms) <= CLOCK_SKEW_TOLERANCE_MS'
+
+Sample Failure Receipt (Valid slice != Right evidence):
+  case=case_05_backoff_cap_bounded arm=native_search_read valid_span=True right_evidence=False outcome=wrong_evidence_valid_span
+  path=src/queue_core/scheduler.py commit=e5f05a9b1c2d sha256=e5f95fa241370273...
+  code_points=[230, 340) lines=L14-L15
+  quote='def compute_backoff_ms(attempt: int) -> int:\n    """Compute bounded exponential retry backoff in milliseconds.'

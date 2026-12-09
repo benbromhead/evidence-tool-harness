@@ -76,9 +76,13 @@ class MetricRow:
     output_within_bound: bool = True
     tool_input_chars: int | None = None
     receipts: list[EvidenceReceipt] = field(default_factory=list)
+    evidence_receipts: list[EvidenceReceipt] = field(default_factory=list)
+    api_status: str | None = None
+    diagnostics_note: str | None = None
     error_message: str | None = None
 
     def to_dict(self) -> dict[str, Any]:
         data = asdict(self)
         data["receipts"] = [r.to_dict() for r in self.receipts]
+        data["evidence_receipts"] = [r.to_dict() for r in self.evidence_receipts]
         return data

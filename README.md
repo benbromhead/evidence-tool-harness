@@ -2,7 +2,7 @@
 
 A standalone read-only, byte-bounded JSON evidence tool and comparison harness testing whether adding an optional evidence tool helps alongside native `grep` and file reads (`Tool-OFF` vs `Tool-ON`).
 
-**Live Demo:** [https://benbromhead.github.io/evidence-tool-harness/](https://benbromhead.github.io/evidence-tool-harness/) (runs the interactive sandbox playground and offline synthetic fixture replay directly in your browser — no backend or API key needed).
+**Live Demo:** [https://benbromhead.github.io/evidence-tool-harness/](https://benbromhead.github.io/evidence-tool-harness/) (displays the live `osp-gen1` run results by default alongside a toggle to inspect the offline synthetic fixture replay and interactive sandbox playground directly in your browser).
 
 ## What It Shows
 
@@ -46,7 +46,7 @@ To run the tool against the live Lanius `POST /v1/extract` API instead of the of
 
 ```bash
 export LANIUS_API_KEY="your-key-here"
-python -m demo harness --mode live --max-calls 6 --json-out /tmp/harness-live.json
+python -m demo harness --mode live --max-calls 6 --json-out harness-live.json
 ```
 
 ### Web UI
@@ -59,6 +59,19 @@ python3 -m http.server 8000 --directory web/dist
 # Or rebuild from source:
 cd web && npm ci && npm run build
 ```
+
+## Live `osp-gen1` Run (2026-12-09)
+
+Executed sequentially against `POST /v1/extract` (`model=osp-gen1`, `effort=auto`, `return_evidence=true`, `max_output_bytes=2048`):
+
+| Arm | Tool | Score | Recall | Coverage | Wrong Valid | Abstain | Calls | Max Out Bytes | Measured Tokens | Cost (USD) | Provider Latency |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `native_search_read` | off | **5/6** | 0.80 | 1.00 | 1 (`case_05`) | 1.00 | 14 | 1,250 B | `null` | `null` | `null` |
+| `native_plus_evidence_tool` | on | **6/6** | 1.00 | 1.00 | 0 | 1.00 | 12 | 1,720 B (≤ 2,048 B) | **2,220** | **$0.000067** | **643.0 ms** (7.02 s e2e) |
+
+- **Tool-ON wins accuracy on `case_05_backoff_cap_bounded`** (`60_000 ms` on `scheduler.py:L17`, while `native_search_read` cites the function signature on `L14-L15`), avoids the deprecated v1 decoy on `case_04_retry_override_decoy`, and abstains cleanly on `case_06_absent_kafka_broker`.
+- **Native (Tool-OFF) still wins byte footprint** on simple direct lookups (`case_01`: 646 B vs 1,461 B) with zero API latency or token spend.
+- Full archived outputs: [`examples/live_osp_gen1_output.txt`](examples/live_osp_gen1_output.txt) and [`examples/live_osp_gen1_report.json`](examples/live_osp_gen1_report.json).
 
 ## Sample Output (Offline Synthetic Fixture Replay)
 
